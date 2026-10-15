@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>视频号解析 | WK1995</title>
+  <meta name="description" content="在微信里打开公众号文章后提取视频号播放地址，不需要 clone 项目。">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    body {
+      margin: 0;
+      background: #f6f3ec;
+      color: #1d1a16;
+      font-family: "Sarasa Gothic SC", "Source Han Sans SC", "Noto Sans SC", sans-serif;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    a {
+      color: #8a3b12;
+    }
+    h1 {
+      margin: 8px 0 12px;
+      font-size: 32px;
+      line-height: 1.2;
+    }
+    .kicker {
+      margin: 0;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8a3b12;
+      font-size: 12px;
+    }
+    .card {
+      margin-top: 20px;
+      padding: 18px;
+      border: 1px solid #e4d8c8;
+      border-radius: 16px;
+      background: #fffdf8;
+    }
+    .bookmark {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: #1d1a16;
+      color: #fffdf8;
+      text-decoration: none;
+    }
+    ol {
+      padding-left: 20px;
+    }
+    li + li {
+      margin-top: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #e4d8c8;
+      border-radius: 12px;
+      font: inherit;
+    }
+    button {
+      margin-top: 12px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 999px;
+      background: #8a3b12;
+      color: white;
+      font: inherit;
+    }
+    #result {
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="kicker">WeChat Channels</p>
+    <h1>公众号里的视频号，不用 clone 也能取地址</h1>
+    <p>微信把视频号播放地址藏在客户端里，文章 HTML 本身只有一张跳转卡片。把下面的书签拖到书签栏，在微信或系统浏览器里打开文章并播放视频，再点一次书签即可。</p>
+
+    <section class="card">
+      <h2>1. 拖这个书签到书签栏</h2>
+      <a class="bookmark" id="bookmark" href="#">提取视频地址</a>
+      <p>手机微信没有书签栏时，用系统浏览器打开这篇文章，或把下面的脚本贴进地址栏执行。</p>
+    </section>
+
+    <section class="card">
+      <h2>2. 已经复制到页面源码时，贴到这里</h2>
+      <p>把文章页面的 HTML，或微信里“复制视频地址”得到的链接贴进来。</p>
+      <textarea id="source" placeholder="粘贴文章 HTML 或视频地址"></textarea>
+      <button id="extract" type="button">提取</button>
+      <p id="result"></p>
+    </section>
+
+    <p><a href="./index.html">返回视频处理页</a></p>
+  </main>
+  <script>
+    var finder = /https?:\/\/[^\s"'<>\\]+/gi;
+    var videoPattern = /mpvideo\.qpic\.cn|finder\.video\.qq\.com|stodownload|\.mp4(?:$|[?#])/i;
+
+    function collect(text) {
+      var found = [];
+      String(text || "").replace(/\\u0026/g, "&").replace(/\\\//g, "/").replace(finder, function (url) {
+        var clean = url.replace(/[),.;，。；、）]+$/g, "");
+        if (videoPattern.test(clean) && found.indexOf(clean) < 0) {
+          found.push(clean);
+        }
+      });
+      return found;
+    }
+
+    var script = "(function(){var urls=[];function add(v){if(!v)return;String(v).replace(/https?:\\/\\/[^\\s\"'<>\\\\]+/g,function(u){if(/mpvideo\\.qpic\\.cn|finder\\.video\\.qq\\.com|stodownload|\\.mp4(?:$|[?#])/i.test(u))urls.push(u.replace(/\\\\u0026/g,'&').replace(/\\\\\\//g,'/'));});}document.querySelectorAll('video').forEach(function(n){add(n.currentSrc||n.src)});document.querySelectorAll('script').forEach(function(n){add(n.textContent)});var unique=[];urls.forEach(function(u){if(unique.indexOf(u)<0)unique.push(u)});if(!unique.length){alert('先播放文章里的视频，再点一次书签');return}prompt('视频地址',unique[0]);if(navigator.clipboard)navigator.clipboard.writeText(unique.join('\\n'))})();";
+    document.getElementById("bookmark").href = "javascript:" + encodeURIComponent(script);
+
+    document.getElementById("extract").addEventListener("click", function () {
+      var urls = collect(document.getElementById("source").value);
+      document.getElementById("result").textContent = urls.length
+        ? urls.join("\n")
+        : "没有找到可播放地址。视频号卡片本身不含直链，需要先在微信里播放视频。";
+    });
+  </script>
+</body>
+</html>

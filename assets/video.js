@@ -111,6 +111,9 @@
       wechatSource: "微信公众号视频",
       wechatBlocked: "无法解析微信公众号文章。请确认已部署 /api/wechat/resolve 代理，或在服务器环境中配置同等接口。",
       wechatUnavailable: "这个页面需要服务端代理读取微信公众号文章；静态 GitHub Pages 不能直接请求微信文章页。",
+      wechatChannels: "这是视频号卡片，文章页没有可播放直链",
+      wechatChannelsTip: "打开视频号解析页，在微信里播放视频后点书签即可取出地址，不需要 clone 项目。",
+      wechatChannelsAction: "打开视频号解析页",
       failureTitle: "处理失败",
       failureInputTip: "请粘贴完整的 http 或 https 地址，或包含抖音短链、微信公众号文章链接的分享文案。",
       failureScanTip: "可能原因：目标网站禁止跨域读取、页面视频由脚本动态加载、需要登录或存在防盗链。可以打开网页复制视频直链后再扫描。",
@@ -228,6 +231,9 @@
       wechatSource: "WeChat article video",
       wechatBlocked: "Could not resolve this WeChat article. Confirm that the /api/wechat/resolve proxy is deployed, or provide an equivalent server endpoint.",
       wechatUnavailable: "This page needs a server proxy to read WeChat article pages; static GitHub Pages cannot request WeChat article pages directly.",
+      wechatChannels: "This article embeds a Channels video, so the page has no playable URL",
+      wechatChannelsTip: "Open the Channels helper and run the bookmark after the video starts. Cloning the repo is not required.",
+      wechatChannelsAction: "Open Channels helper",
       failureTitle: "Failed",
       failureInputTip: "Paste a complete http or https URL, or share text containing a Douyin short link or WeChat article URL.",
       failureScanTip: "Possible causes: the target site blocks cross-origin HTML reads, loads videos dynamically, requires login, or uses hotlink protection. Open the page and copy a direct video URL instead.",
@@ -794,6 +800,30 @@
     });
 
     updateDiscoveryCount();
+  }
+
+  function renderChannelsNotice(payload, channels) {
+    discoveredVideos = [];
+    discoveryPanel.hidden = false;
+    discoveryList.innerHTML = "";
+    discoveryCount.textContent = `${channels.length} ${text("candidateCount")}`;
+    addDiscoveredButton.disabled = true;
+
+    const card = document.createElement("div");
+    card.className = "video-failure-card";
+    const title = document.createElement("strong");
+    title.textContent = text("wechatChannels");
+    const body = document.createElement("span");
+    body.textContent = channels.map(function (item) {
+      return [item.title, item.author, item.share_url || item.preview_url].filter(Boolean).join(" · ");
+    }).join("\n");
+    const hint = document.createElement("small");
+    hint.textContent = (payload.warnings && payload.warnings[0]) || text("wechatChannelsTip");
+    const link = document.createElement("a");
+    link.href = payload.helper_page || "channels.html";
+    link.textContent = text("wechatChannelsAction");
+    card.append(title, body, hint, link);
+    discoveryList.append(card);
   }
 
   function renderDiscoveryFailure(message, tip) {
@@ -1618,11 +1648,12 @@
         payload = null;
       }
 
-      if (!response.ok || !payload || payload.status !== "success") {
+      if (!response.ok || !payload || (payload.status !== "success" && payload.status !== "partial")) {
         const message = payload && payload.error ? payload.error : `${text("wechatBlocked")} (${response.status})`;
         throw new Error(message);
       }
 
+      const channels = Array.isArray(payload.channels) ? payload.channels : [];
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       discoveredVideos = candidates.map(function (candidate, index) {
         return createCandidate(
@@ -1640,6 +1671,12 @@
           payload.title || payload.video_id || text("wechatSource"),
           text("wechatSource")
         )];
+      }
+
+      if (!discoveredVideos.length && channels.length) {
+        renderChannelsNotice(payload, channels);
+        setStatus(text("wechatChannels"), "error");
+        return;
       }
 
       if (!discoveredVideos.length) {

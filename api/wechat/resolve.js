@@ -11,6 +11,7 @@ const URL_PATTERN = /https?:\/\/[^\s"'<>，。；、)）]+/i;
 const VIDEO_FILE_PATTERN = /\.(?:mp4|mov|m4v|webm|mkv|avi|ogv|ogg|3gp)(?:$|[?#])/i;
 const VIDEO_HOST_PATTERN = /(?:^|\.)mpvideo\.qpic\.cn$|(?:^|\.)vweixinf\.tc\.qq\.com$|(?:^|\.)vv\.video\.qq\.com$|(?:^|\.)video\.qq\.com$/i;
 const PLAYER_HOST_PATTERN = /(?:^|\.)mp\.weixin\.qq\.com$/i;
+const CHANNELS_HOST_PATTERN = /(?:^|\.)channels\.weixin\.qq\.com$|(?:^|\.)finder\.video\.qq\.com$/i;
 const FETCH_TIMEOUT_MS = 12000;
 const MAX_IFRAMES = 16;
 const MAX_CANDIDATES = 40;
@@ -125,6 +126,23 @@ function isWechatArticleUrl(url) {
   }
 }
 
+function isChannelsHost(hostname) {
+  return CHANNELS_HOST_PATTERN.test(String(hostname || "").toLowerCase());
+}
+
+function isChannelsUrl(url) {
+  try {
+    const parsed = new URL(url);
+    const hostname = parsed.hostname.toLowerCase();
+    if (hostname === "weixin.qq.com" && /^\/sph\//i.test(parsed.pathname)) {
+      return true;
+    }
+    return hostname === "channels.weixin.qq.com" || hostname.endsWith(".channels.weixin.qq.com");
+  } catch (error) {
+    return false;
+  }
+}
+
 function isLikelyVideoUrl(url) {
   if (VIDEO_FILE_PATTERN.test(url)) {
     return true;
@@ -133,6 +151,9 @@ function isLikelyVideoUrl(url) {
   try {
     const parsed = new URL(url);
     const hostname = parsed.hostname.toLowerCase();
+    if (isChannelsHost(hostname) && /(?:stodownload|\.mp4(?:$|[?#])|videoUrl|playable_url)/i.test(`${parsed.pathname}${parsed.search}`)) {
+      return true;
+    }
     return VIDEO_HOST_PATTERN.test(hostname) && /(?:\/mpvideo\/|\/video\/|\/videoplayer|\/getmpvideo|\/getinfo|vid=|video_id=|wxv_)/i.test(parsed.href);
   } catch (error) {
     return false;
@@ -349,6 +370,102 @@ function extractTextUrls(html, pageUrl) {
   return candidates;
 }
 
+function readQuotedValue(source, key) {
+  const pattern = new RegExp(`(?:["']${key}["']|\\b${key})\\s*[:=]\\s*["']([^"']+)["']`, "i");
+  const match = String(source || "").match(pattern);
+  return match && match[1] ? decodeEscapedText(match[1]).trim() : "";
+}
+
+function isChannelsEmbedBlock(block) {
+  const value = String(block || "");
+  return /channels|finder|视频号|mp-common-videosnap|videosnap|export_id|object_nonce_id|short_uri|sphid/i.test(value);
+}
+
+function extractChannelsCards(html, pageUrl) {
+  const decoded = decodeEscapedText(html);
+  const cards = [];
+  const seen = new Set();
+  const blockPattern = /<(?:mp-common-videosnap|mpvideosnap|section|div|a)\b[^>]*(?:data-(?:id|url|nickname|desc|headimgurl|username|nonceid|exportid)|channels|finder)[^>]*>/gi;
+  let match;
+
+  function pushCard(card) {
+    if (!card) {
+      return;
+    }
+    const key = [card.export_id, card.short_uri, card.share_url, card.title].filter(Boolean).join("|");
+    if (!key || seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    cards.push(card);
+  }
+
+  while ((match = blockPattern.exec(decoded)) !== null) {
+    const block = match[0];
+    if (!isChannelsEmbedBlock(block) && !/mp-common-videosnap|mpvideosnap/i.test(block)) {
+      continue;
+    }
+
+    const shareUrl = normalizeUrl(
+      readQuotedValue(block, "data-url")
+        || readQuotedValue(block, "url")
+        || readQuotedValue(block, "share_url"),
+      pageUrl
+    );
+    const exportId = readQuotedValue(block, "data-id")
+      || readQuotedValue(block, "export_id")
+      || readQuotedValue(block, "data-exportid");
+    const shortUri = readQuotedValue(block, "short_uri")
+      || readQuotedValue(block, "data-sphid")
+      || (shareUrl.match(/\/sph\/([^/?#]+)/i) || [])[1]
+      || "";
+
+    pushCard({
+      kind: "channels",
+      title: sanitizeTitle(
+        readQuotedValue(block, "data-desc") || readQuotedValue(block, "data-nickname") || readQuotedValue(block, "title"),
+        "微信视频号"
+      ),
+      author: readQuotedValue(block, "data-nickname") || readQuotedValue(block, "nickname"),
+      export_id: exportId,
+      nonce_id: readQuotedValue(block, "data-nonceid") || readQuotedValue(block, "object_nonce_id"),
+      short_uri: shortUri,
+      share_url: shareUrl || (shortUri ? `https://weixin.qq.com/sph/${shortUri}` : ""),
+      preview_url: shortUri
+        ? `https://channels.weixin.qq.com/finder-preview/pages/sph?id=${encodeURIComponent(shortUri)}`
+        : "",
+      playable: false,
+      reason: "channels-card",
+    });
+  }
+
+  const scriptPattern = /(?:mp_video_info|video_snap_info|channels_info|finder_info)\s*[:=]\s*(\{[\s\S]{20,1200}?\})/gi;
+  while ((match = scriptPattern.exec(decoded)) !== null) {
+    const block = match[1];
+    if (!isChannelsEmbedBlock(block)) {
+      continue;
+    }
+    const shortUri = readQuotedValue(block, "short_uri") || (readQuotedValue(block, "url").match(/\/sph\/([^/?#]+)/i) || [])[1] || "";
+    pushCard({
+      kind: "channels",
+      title: sanitizeTitle(readQuotedValue(block, "title") || readQuotedValue(block, "nickname"), "微信视频号"),
+      author: readQuotedValue(block, "nickname"),
+      export_id: readQuotedValue(block, "export_id") || readQuotedValue(block, "exportId"),
+      nonce_id: readQuotedValue(block, "object_nonce_id") || readQuotedValue(block, "nonce_id"),
+      short_uri: shortUri,
+      share_url: normalizeUrl(readQuotedValue(block, "url") || readQuotedValue(block, "share_url"), pageUrl)
+        || (shortUri ? `https://weixin.qq.com/sph/${shortUri}` : ""),
+      preview_url: shortUri
+        ? `https://channels.weixin.qq.com/finder-preview/pages/sph?id=${encodeURIComponent(shortUri)}`
+        : "",
+      playable: false,
+      reason: "channels-script",
+    });
+  }
+
+  return cards;
+}
+
 function extractIframeUrls(html, pageUrl) {
   const urls = [];
   const iframePattern = /<iframe\b[^>]*(?:data-src|src)=["']([^"']+)["'][^>]*>/gi;
@@ -377,6 +494,11 @@ function extractIframeUrls(html, pageUrl) {
   }
 
   return Array.from(new Set(urls.filter(Boolean)));
+}
+
+function buildChannelsBookmarklet() {
+  const script = `(function(){var urls=[];function add(value){if(!value)return;var text=String(value);text.replace(/https?:\\/\\/[^\\s"'<>\\\\]+/g,function(url){if(/mpvideo\\.qpic\\.cn|finder\\.video\\.qq\\.com|stodownload|\\\\.mp4(?:$|[?#])/i.test(url)){urls.push(url.replace(/\\\\u0026/g,"&").replace(/\\\\\\//g,"/"));}});};document.querySelectorAll("video").forEach(function(node){add(node.currentSrc||node.src);});document.querySelectorAll("script").forEach(function(node){add(node.textContent);});var unique=[];urls.forEach(function(url){if(unique.indexOf(url)<0)unique.push(url);});if(!unique.length){alert("还没有读到视频地址。先点一下文章里的视频让它开始播放，再点这个书签。");return;}prompt("视频地址（已复制第一条）",unique[0]);if(navigator.clipboard){navigator.clipboard.writeText(unique.join("\\n"));}})();`;
+  return `javascript:${encodeURIComponent(script)}`;
 }
 
 function createPlayerUrl(videoId) {
@@ -463,13 +585,38 @@ async function fetchText(url, referer) {
 
 async function resolveWechatArticle(shareText) {
   const inputUrl = getFirstUrl(shareText);
-  if (!inputUrl || !isWechatArticleUrl(inputUrl)) {
-    throw new Error("未找到有效的微信公众号文章链接");
+  if (!inputUrl || (!isWechatArticleUrl(inputUrl) && !isChannelsUrl(inputUrl))) {
+    throw new Error("未找到有效的微信公众号文章或视频号链接");
+  }
+
+  if (isChannelsUrl(inputUrl) && !isWechatArticleUrl(inputUrl)) {
+    const shortUri = (inputUrl.match(/\/sph\/([^/?#]+)/i) || [])[1]
+      || (inputUrl.match(/[?&]id=([^&#]+)/i) || [])[1]
+      || "";
+    return {
+      title: "微信视频号",
+      article_url: inputUrl,
+      iframe_count: 0,
+      warnings: ["视频号直链需要在微信内打开页面后由浏览器解析，匿名接口不再返回可播放地址。"],
+      channels: [{
+        kind: "channels",
+        title: "微信视频号",
+        share_url: inputUrl,
+        short_uri: shortUri,
+        preview_url: shortUri
+          ? `https://channels.weixin.qq.com/finder-preview/pages/sph?id=${encodeURIComponent(shortUri)}`
+          : inputUrl,
+        playable: false,
+        reason: "channels-share",
+      }],
+      candidates: [],
+    };
   }
 
   const article = await fetchText(inputUrl);
   const title = extractTitle(article.html);
   const iframeUrls = extractIframeUrls(article.html, article.url);
+  const channels = extractChannelsCards(article.html, article.url);
   const candidates = extractAllCandidates(article.html, article.url);
   const warnings = [];
 
@@ -489,8 +636,12 @@ async function resolveWechatArticle(shareText) {
       title: index === 0 ? title : `${title}-${index + 1}`,
     }));
 
-  if (!resolved.length) {
+  if (!resolved.length && !channels.length) {
     throw new Error("没有在微信公众号文章中找到可识别的视频资源");
+  }
+
+  if (!resolved.length && channels.length) {
+    warnings.push("文章里的视频是视频号卡片。微信不会在文章 HTML 中给出可播放直链，打开下方解析页即可在微信里取出地址，不必 clone 本仓库。");
   }
 
   return {
@@ -498,6 +649,7 @@ async function resolveWechatArticle(shareText) {
     article_url: article.url,
     iframe_count: iframeUrls.length,
     warnings,
+    channels,
     candidates: resolved.slice(0, MAX_CANDIDATES),
   };
 }
@@ -604,9 +756,11 @@ module.exports = async function handler(req, res) {
     const result = await resolveWechatArticle(body.shareText || body.share_link || body.url || "");
     const candidates = attachProxyUrls(req, result.candidates);
     const first = candidates[0];
+    const channels = result.channels || [];
+    const bookmarklet = buildChannelsBookmarklet();
 
     sendJson(res, 200, {
-      status: "success",
+      status: candidates.length ? "success" : "partial",
       title: result.title,
       article_url: result.article_url,
       iframe_count: result.iframe_count,
@@ -614,9 +768,14 @@ module.exports = async function handler(req, res) {
       download_url: first && first.download_url,
       proxy_url: first && first.proxy_url,
       candidates,
+      channels,
+      bookmarklet,
+      helper_page: "/video/channels.html",
       warnings: result.warnings,
       description: `文章标题: ${result.title}`,
-      usage_tip: "candidates 包含微信公众号文章里识别到的视频资源；proxy_url 可用于同源下载和浏览器预览。",
+      usage_tip: candidates.length
+        ? "candidates 包含微信公众号文章里识别到的视频资源；proxy_url 可用于同源下载和浏览器预览。"
+        : "这篇文章嵌入的是视频号。打开 helper_page，或把 bookmarklet 拖到书签栏，在微信里打开文章后点一下即可取出播放地址，不需要 clone 项目。",
     });
   } catch (error) {
     sendJson(res, 500, {
@@ -627,3 +786,5 @@ module.exports = async function handler(req, res) {
 };
 
 module.exports.resolveWechatArticle = resolveWechatArticle;
+module.exports.extractChannelsCards = extractChannelsCards;
+module.exports.buildChannelsBookmarklet = buildChannelsBookmarklet;
