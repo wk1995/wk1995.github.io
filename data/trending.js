@@ -1,103 +1,100 @@
 window.__TRENDING_DATA__ = {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-04T01:57:11.695829+00:00",
+  "generated_at": "2026-12-05T08:57:48.420013+00:00",
   "items": [
     {
       "rank": 1,
-      "repo": "elementalsouls/Claude-BugHunter",
-      "owner": "elementalsouls",
-      "name": "Claude-BugHunter",
-      "url": "https://github.com/elementalsouls/Claude-BugHunter",
-      "description": "A Claude Code skill bundle for bug hunting and external red-team work - 85 skills, 16 slash commands, 681 disclosed-report patterns curated across 24 core vulnerability classes, plus enterprise identity + infrastructure attack matrices.",
+      "repo": "mattpocock/skills",
+      "owner": "mattpocock",
+      "name": "skills",
+      "url": "https://github.com/mattpocock/skills",
+      "description": "Skills for Real Engineers. Straight from my .agents directory.",
       "descriptions": {
-        "zh": "用于错误搜寻和外部红队工作的 Claude Code 技能包 - 85 项技能、16 个斜线命令、涵盖 24 个核心漏洞类别的 681 个披露报告模式，以及企业身份 + 基础设施攻击矩阵。",
-        "en": "A Claude Code skill bundle for bug hunting and external red-team work - 85 skills, 16 slash commands, 681 disclosed-report patterns curated across 24 core vulnerability classes, plus enterprise identity + infrastructure attack matrices."
+        "zh": "真正工程师的技能。直接来自我的 .agents 目录。",
+        "en": "Skills for Real Engineers. Straight from my .agents directory."
       },
-      "language": "Python",
-      "stars_total": 34510,
-      "forks_total": 3372,
-      "stars_today": 1422
+      "language": "Shell",
+      "stars_total": 339879,
+      "forks_total": 28774,
+      "stars_today": 694
     },
     {
       "rank": 2,
-      "repo": "obra/superpowers",
-      "owner": "obra",
-      "name": "superpowers",
-      "url": "https://github.com/obra/superpowers",
-      "description": "An agentic skills framework & software development methodology that works.",
+      "repo": "bitcoin/bitcoin",
+      "owner": "bitcoin",
+      "name": "bitcoin",
+      "url": "https://github.com/bitcoin/bitcoin",
+      "description": "Bitcoin Core integration/staging tree",
       "descriptions": {
-        "zh": "有效的代理技能框架和软件开发方法。",
-        "en": "An agentic skills framework & software development methodology that works."
+        "zh": "比特币核心集成/暂存树",
+        "en": "Bitcoin Core integration/staging tree"
       },
-      "language": "Shell",
-      "stars_total": 332286,
-      "forks_total": 29734,
-      "stars_today": 904
+      "language": "C++",
+      "stars_total": 91137,
+      "forks_total": 39573,
+      "stars_today": 49
     },
     {
       "rank": 3,
-      "repo": "HKUDS/CLI-Anything",
-      "owner": "HKUDS",
-      "name": "CLI-Anything",
-      "url": "https://github.com/HKUDS/CLI-Anything",
-      "description": "\"CLI-Anything: Making ALL Software Agent-Native\" -- CLI-Hub: https://clianything.cc/",
+      "repo": "thesysdev/openui",
+      "owner": "thesysdev",
+      "name": "openui",
+      "url": "https://github.com/thesysdev/openui",
+      "description": "The Open Standard for Generative UI",
       "descriptions": {
-        "zh": "“CLI-Anything：使所有软件代理原生”--CLI-Hub：https://clianything.cc/",
-        "en": "\"CLI-Anything: Making ALL Software Agent-Native\" -- CLI-Hub: https://clianything.cc/"
+        "zh": "生成式 UI 的开放标准",
+        "en": "The Open Standard for Generative UI"
       },
-      "language": "Python",
-      "stars_total": 70575,
-      "forks_total": 6615,
-      "stars_today": 585
+      "language": "TypeScript",
+      "stars_total": 17530,
+      "forks_total": 1238,
+      "stars_today": 231
     },
     {
       "rank": 4,
-      "repo": "jingyaogong/minimind",
-      "owner": "jingyaogong",
-      "name": "minimind",
-      "url": "https://github.com/jingyaogong/minimind",
-      "description": "🧠 两小时从 0 训出你的 64M 大模型。Train your own 64M LLM from scratch in 2 hours.",
-      "descriptions": {
-        "zh": "🧠 两小时从 0 训出你的 64M 大模型。Train your own 64M LLM from scratch in 2 hours.",
-        "en": "🧠 Train your 64M large model from scratch in two hours. Train your own 64M LLM from scratch in 2 hours."
-      },
+      "repo": "andrewyng/openworker",
+      "owner": "andrewyng",
+      "name": "openworker",
+      "url": "https://github.com/andrewyng/openworker",
+      "description": null,
+      "descriptions": null,
       "language": "Python",
-      "stars_total": 75309,
-      "forks_total": 9975,
-      "stars_today": 513
+      "stars_total": 20571,
+      "forks_total": 2996,
+      "stars_today": 297
     },
     {
       "rank": 5,
-      "repo": "cursor/plugins",
-      "owner": "cursor",
-      "name": "plugins",
-      "url": "https://github.com/cursor/plugins",
-      "description": "Cursor plugin specification and official plugins",
+      "repo": "Universidade-Livre/ciencia-da-computacao",
+      "owner": "Universidade-Livre",
+      "name": "ciencia-da-computacao",
+      "url": "https://github.com/Universidade-Livre/ciencia-da-computacao",
+      "description": "🎓 Um caminho para a educação autodidata em Ciência da Computação!",
       "descriptions": {
-        "zh": "光标插件规范和官方插件",
-        "en": "Cursor plugin specification and official plugins"
+        "zh": "🎓 计算机科学自学教育之路！",
+        "en": "🎓 A path to self-taught education in Computer Science!"
       },
-      "language": "TypeScript",
-      "stars_total": 21385,
-      "forks_total": 2532,
-      "stars_today": 290
+      "language": null,
+      "stars_total": 21370,
+      "forks_total": 1770,
+      "stars_today": 59
     },
     {
       "rank": 6,
-      "repo": "firecrawl/firecrawl",
-      "owner": "firecrawl",
-      "name": "firecrawl",
-      "url": "https://github.com/firecrawl/firecrawl",
-      "description": "Firecrawl is the knowledge infrastructure to make your agents smarter. It connects your agents to the web, and to Alexandria, our library of everything else.",
+      "repo": "ravindu644/Droidspaces-OSS",
+      "owner": "ravindu644",
+      "name": "Droidspaces-OSS",
+      "url": "https://github.com/ravindu644/Droidspaces-OSS",
+      "description": "A lightweight, LXC-like container runtime for Android and Linux. Run full Linux distributions natively with zero performance penalty",
       "descriptions": {
-        "zh": "Firecrawl 是让您的座席变得更聪明的知识基础设施。它将您的代理连接到网络以及我们的图书馆 Alexandria。",
-        "en": "Firecrawl is the knowledge infrastructure to make your agents smarter. It connects your agents to the web, and to Alexandria, our library of everything else."
+        "zh": "适用于 Android 和 Linux 的轻量级、类似 LXC 的容器运行时。本地运行完整的 Linux 发行版，性能损失为零",
+        "en": "A lightweight, LXC-like container runtime for Android and Linux. Run full Linux distributions natively with zero performance penalty"
       },
-      "language": "TypeScript",
-      "stars_total": 216287,
-      "forks_total": 11538,
-      "stars_today": 966
+      "language": "Kotlin",
+      "stars_total": 3221,
+      "forks_total": 403,
+      "stars_today": 135
     }
   ]
 }
