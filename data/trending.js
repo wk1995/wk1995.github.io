@@ -1,100 +1,103 @@
 window.__TRENDING_DATA__ = {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-07T09:44:39.300611+00:00",
+  "generated_at": "2026-12-08T11:49:09.310405+00:00",
   "items": [
     {
       "rank": 1,
-      "repo": "Niko1221/Strata",
-      "owner": "Niko1221",
-      "name": "Strata",
-      "url": "https://github.com/Niko1221/Strata",
-      "description": "Big AI models on any consumer hardware: one-click install for Windows / Linux / Mac. Strata inference engine supports all Intel, AMD, Nvidia and Apple hardware.",
+      "repo": "ChromeDevTools/chrome-devtools-mcp",
+      "owner": "ChromeDevTools",
+      "name": "chrome-devtools-mcp",
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "description": "Chrome DevTools for coding agents",
       "descriptions": {
-        "zh": "Big AI models on any consumer hardware: one-click install for Windows / Linux / Mac. Strata inference engine supports all Intel, AMD, Nvidia and Apple hardware.",
-        "en": "Big AI models on any consumer hardware: one-click install for Windows / Linux / Mac. Strata inference engine supports all Intel, AMD, Nvidia and Apple hardware."
+        "zh": "Chrome DevTools for coding agents",
+        "en": "Chrome DevTools for coding agents"
       },
-      "language": "C++",
-      "stars_total": 55176,
-      "forks_total": 6365,
-      "stars_today": 1170
+      "language": "TypeScript",
+      "stars_total": 61982,
+      "forks_total": 5243,
+      "stars_today": 400
     },
     {
       "rank": 2,
-      "repo": "bitcoin/bitcoin",
-      "owner": "bitcoin",
-      "name": "bitcoin",
-      "url": "https://github.com/bitcoin/bitcoin",
-      "description": "Bitcoin Core integration/staging tree",
+      "repo": "helm/helm",
+      "owner": "helm",
+      "name": "helm",
+      "url": "https://github.com/helm/helm",
+      "description": "The Kubernetes Package Manager",
       "descriptions": {
-        "zh": "Bitcoin Core integration/staging tree",
-        "en": "Bitcoin Core integration/staging tree"
+        "zh": "The Kubernetes Package Manager",
+        "en": "The Kubernetes Package Manager"
       },
-      "language": "C++",
-      "stars_total": 91929,
-      "forks_total": 39787,
-      "stars_today": 276
+      "language": "Go",
+      "stars_total": 30647,
+      "forks_total": 7970,
+      "stars_today": 17
     },
     {
       "rank": 3,
-      "repo": "andrewyng/openworker",
-      "owner": "andrewyng",
-      "name": "openworker",
-      "url": "https://github.com/andrewyng/openworker",
-      "description": null,
-      "descriptions": null,
+      "repo": "RinDig/icm-architect",
+      "owner": "RinDig",
+      "name": "icm-architect",
+      "url": "https://github.com/RinDig/icm-architect",
+      "description": "Agent skill: design any process, idea, or problem into an ICM workspace (folder structure as agent architecture), or restructure an existing folder into one",
+      "descriptions": {
+        "zh": "Agent skill: design any process, idea, or problem into an ICM workspace (folder structure as agent architecture), or restructure an existing folder into one",
+        "en": "Agent skill: design any process, idea, or problem into an ICM workspace (folder structure as agent architecture), or restructure an existing folder into one"
+      },
       "language": "Python",
-      "stars_total": 21711,
-      "forks_total": 3205,
-      "stars_today": 427
+      "stars_total": 9564,
+      "forks_total": 908,
+      "stars_today": 1704
     },
     {
       "rank": 4,
-      "repo": "jundot/omlx",
-      "owner": "jundot",
-      "name": "omlx",
-      "url": "https://github.com/jundot/omlx",
-      "description": "LLM inference server with continuous batching & SSD caching for Apple Silicon — managed from the macOS menu bar",
+      "repo": "ruvnet/ruflo",
+      "owner": "ruvnet",
+      "name": "ruflo",
+      "url": "https://github.com/ruvnet/ruflo",
+      "description": "🌊 The original agent harness. Deploy intelligent multi-player swarms, coordinate autonomous workflows, and build conversational AI systems. Features adaptive memory, self-learning intelligence, federation, vector RAG integration, and native Claude Code / Codex / Hermes and many more Integrated",
       "descriptions": {
-        "zh": "LLM inference server with continuous batching & SSD caching for Apple Silicon — managed from the macOS menu bar",
-        "en": "LLM inference server with continuous batching & SSD caching for Apple Silicon — managed from the macOS menu bar"
+        "zh": "🌊 The original agent harness. Deploy intelligent multi-player swarms, coordinate autonomous workflows, and build conversational AI systems. Features adaptive memory, self-learning intelligence, federation, vector RAG integration, and native Claude Code / Codex / Hermes and many more Integrated",
+        "en": "🌊 The original agent harness. Deploy intelligent multi-player swarms, coordinate autonomous workflows, and build conversational AI systems. Features adaptive memory, self-learning intelligence, federation, vector RAG integration, and native Claude Code / Codex / Hermes and many more Integrated"
       },
-      "language": "Python",
-      "stars_total": 24874,
-      "forks_total": 2474,
-      "stars_today": 306
+      "language": "TypeScript",
+      "stars_total": 83178,
+      "forks_total": 9823,
+      "stars_today": 135
     },
     {
       "rank": 5,
-      "repo": "jesdga95/basalt",
-      "owner": "jesdga95",
-      "name": "basalt",
-      "url": "https://github.com/jesdga95/basalt",
-      "description": "Local inference engine optimized for NVIDIA Blackwell",
+      "repo": "prettier/prettier",
+      "owner": "prettier",
+      "name": "prettier",
+      "url": "https://github.com/prettier/prettier",
+      "description": "Prettier is an opinionated code formatter.",
       "descriptions": {
-        "zh": "Local inference engine optimized for NVIDIA Blackwell",
-        "en": "Local inference engine optimized for NVIDIA Blackwell"
+        "zh": "Prettier is an opinionated code formatter.",
+        "en": "Prettier is an opinionated code formatter."
       },
-      "language": "C++",
-      "stars_total": 3693,
-      "forks_total": 697,
-      "stars_today": 304
+      "language": "JavaScript",
+      "stars_total": 52533,
+      "forks_total": 5081,
+      "stars_today": 17
     },
     {
       "rank": 6,
-      "repo": "Infisical/infisical",
-      "owner": "Infisical",
-      "name": "infisical",
-      "url": "https://github.com/Infisical/infisical",
-      "description": "Infisical is the open-source platform for securing secrets, certificates, access, and AI Agents.",
+      "repo": "fluxcd/flux2",
+      "owner": "fluxcd",
+      "name": "flux2",
+      "url": "https://github.com/fluxcd/flux2",
+      "description": "Open and extensible continuous delivery solution for Kubernetes. Powered by GitOps Toolkit.",
       "descriptions": {
-        "zh": "Infisical is the open-source platform for securing secrets, certificates, access, and AI Agents.",
-        "en": "Infisical is the open-source platform for securing secrets, certificates, access, and AI Agents."
+        "zh": "Open and extensible continuous delivery solution for Kubernetes. Powered by GitOps Toolkit.",
+        "en": "Open and extensible continuous delivery solution for Kubernetes. Powered by GitOps Toolkit."
       },
-      "language": "TypeScript",
-      "stars_total": 32793,
-      "forks_total": 2848,
-      "stars_today": 702
+      "language": "Go",
+      "stars_total": 8600,
+      "forks_total": 843,
+      "stars_today": 5
     }
   ]
 }
