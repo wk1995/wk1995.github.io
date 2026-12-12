@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-11T16:18:37.364736+00:00",
+  "generated_at": "2026-12-12T15:32:06.118630+00:00",
   "items": [
     {
       "rank": 1,
@@ -15,12 +15,73 @@
         "en": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry."
       },
       "language": "JavaScript",
-      "stars_total": 36362,
-      "forks_total": 2472,
-      "stars_today": 469
+      "stars_total": 37539,
+      "forks_total": 2518,
+      "stars_today": 1273
     },
     {
       "rank": 2,
+      "repo": "zed-industries/gpui",
+      "owner": "zed-industries",
+      "name": "gpui",
+      "url": "https://github.com/zed-industries/gpui",
+      "description": "A GPU-accelerated, open-source UI framework for Rust that combines immediate and retained modes. 🚀",
+      "descriptions": {
+        "zh": "一个 GPU 加速的 Rust 开源 UI 框架，结合了立即模式和保留模式。 🚀",
+        "en": "A GPU-accelerated, open-source UI framework for Rust that combines immediate and retained modes. 🚀"
+      },
+      "language": "Rust",
+      "stars_total": 5776,
+      "forks_total": 356,
+      "stars_today": 648
+    },
+    {
+      "rank": 3,
+      "repo": "langbot-app/LangBot",
+      "owner": "langbot-app",
+      "name": "LangBot",
+      "url": "https://github.com/langbot-app/LangBot",
+      "description": "AI agents that work in your chats - 让 AI 在对话里干活 / Workflow、Agent、知识库编排、插件系统 / Bots for Discord / Slack / LINE / Telegram / WeChat(企业微信, 企微智能机器人, 公众号) / 飞书 / 钉钉 / QQ / WhatsApp / Matrix e.g. Integrated with ChatGPT(GPT), DeepSeek, Dify, n8n, Langflow, Coze, Claude, Gemini, GLM, Ollama, SiliconFlow, Kimi, openclaw / hermes agent, Multica",
+      "descriptions": {
+        "zh": "AI agents that work in your chats - 让 AI 在对话里干活 / Workflow、Agent、知识库编排、插件系统 / Bots for Discord / Slack / LINE / Telegram / WeChat(企业微信, 企微智能机器人, 公众号) / 飞书 / 钉钉 / QQ / WhatsApp / Matrix e.g. Integrated with ChatGPT(GPT), DeepSeek, Dify, n8n, Langflow, Coze, Claude, Gemini, GLM, Ollama, SiliconFlow, Kimi, openclaw / hermes agent, Multica",
+        "en": "AI agents that work in your chats - Let AI work in conversations / Workflow, Agent, knowledge base arrangement, plug-in system / Bots for Discord / Slack / LINE / Telegram / WeChat (Enterprise WeChat, Qiwei Intelligent Robot, Official Account) / Feishu / DingTalk / QQ / WhatsApp / Matrix e.g. Integrated with ChatGPT(GPT), DeepSeek, Dify, n8n, Langflow, Coze, Claude, Gemini, GLM, Ollama, SiliconFlow, Kimi, openclaw / hermes agent, Multica"
+      },
+      "language": "Python",
+      "stars_total": 23662,
+      "forks_total": 2323,
+      "stars_today": 926
+    },
+    {
+      "rank": 4,
+      "repo": "BaaRai/ARTEX",
+      "owner": "BaaRai",
+      "name": "ARTEX",
+      "url": "https://github.com/BaaRai/ARTEX",
+      "description": "ARTEX: AI autonomous penetration testing system. Self-hosted, model-agnostic, evidence-backed findings. Community continuation of Autumn-27/ARTEX, AGPL-3.0.",
+      "descriptions": {
+        "zh": "ARTEX：人工智能自主渗透测试系统。自托管、模型不可知、有证据支持的发现。 Autumn-27/ARTEX、AGPL-3.0 的社区延续。",
+        "en": "ARTEX: AI autonomous penetration testing system. Self-hosted, model-agnostic, evidence-backed findings. Community continuation of Autumn-27/ARTEX, AGPL-3.0."
+      },
+      "language": "Go",
+      "stars_total": 38734,
+      "forks_total": 14023,
+      "stars_today": 1501
+    },
+    {
+      "rank": 5,
+      "repo": "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+      "owner": "PathOfBuildingCommunity",
+      "name": "PathOfBuilding-PoE2",
+      "url": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
+      "description": null,
+      "descriptions": null,
+      "language": "Lua",
+      "stars_total": 2157,
+      "forks_total": 686,
+      "stars_today": 108
+    },
+    {
+      "rank": 6,
       "repo": "cloudflare/security-audit-skill",
       "owner": "cloudflare",
       "name": "security-audit-skill",
@@ -31,73 +92,9 @@
         "en": "A coding-agent skill for multi-phase security audits with independently verified, machine-readable findings"
       },
       "language": "JavaScript",
-      "stars_total": 84744,
-      "forks_total": 5831,
-      "stars_today": 453
-    },
-    {
-      "rank": 3,
-      "repo": "langbot-app/LangBot",
-      "owner": "langbot-app",
-      "name": "LangBot",
-      "url": "https://github.com/langbot-app/LangBot",
-      "description": "AI agents that work in your chats - 让 AI 在对话里干活 / Workflow、Agent、知识库编排、插件系统 / Bots for Discord / Slack / LINE / Telegram / WeChat(企业微信, 企微智能机器人, 公众号) / 飞书 / 钉钉 / QQ / Matrix e.g. Integrated with ChatGPT(GPT), DeepSeek, Dify, n8n, Langflow, Coze, Claude, Gemini, GLM, Ollama, SiliconFlow, Kimi, openclaw / hermes agent, Multica",
-      "descriptions": {
-        "zh": "AI agents that work in your chats - 让 AI 在对话里干活 / Workflow、Agent、知识库编排、插件系统 / Bots for Discord / Slack / LINE / Telegram / WeChat(企业微信, 企微智能机器人, 公众号) / 飞书 / 钉钉 / QQ / Matrix e.g. Integrated with ChatGPT(GPT), DeepSeek, Dify, n8n, Langflow, Coze, Claude, Gemini, GLM, Ollama, SiliconFlow, Kimi, openclaw / hermes agent, Multica",
-        "en": "AI agents that work in your chats - Let AI work in conversations / Workflow, Agent, knowledge base arrangement, plug-in system / Bots for Discord / Slack / LINE / Telegram / WeChat (Enterprise WeChat, Qiwei Intelligent Robot, Official Account) / Feishu / DingTalk / QQ / Matrix e.g. Integrated with ChatGPT(GPT), DeepSeek, Dify, n8n, Langflow, Coze, Claude, Gemini, GLM, Ollama, SiliconFlow, Kimi, openclaw / hermes agent, Multica"
-      },
-      "language": "Python",
-      "stars_total": 22800,
-      "forks_total": 2180,
-      "stars_today": 1555
-    },
-    {
-      "rank": 4,
-      "repo": "koala73/worldmonitor",
-      "owner": "koala73",
-      "name": "worldmonitor",
-      "url": "https://github.com/koala73/worldmonitor",
-      "description": "Open-source real-time global intelligence dashboard, REST API, and MCP server — live geopolitics, conflicts, shipping chokepoints, markets, and country risk.",
-      "descriptions": {
-        "zh": "开源实时全球情报仪表板、REST API 和 MCP 服务器 — 实时地缘政治、冲突、运输瓶颈、市场和国家风险。",
-        "en": "Open-source real-time global intelligence dashboard, REST API, and MCP server — live geopolitics, conflicts, shipping chokepoints, markets, and country risk."
-      },
-      "language": "TypeScript",
-      "stars_total": 92768,
-      "forks_total": 14551,
-      "stars_today": 673
-    },
-    {
-      "rank": 5,
-      "repo": "KKKKhazix/khazix-skills",
-      "owner": "KKKKhazix",
-      "name": "khazix-skills",
-      "url": "https://github.com/KKKKhazix/khazix-skills",
-      "description": "数字生命卡兹克开源的 AI Skills 合集 | agent-cast（多模型协作）、leader、storage-analyzer、aihot、neat-freak、hv-analysis、khazix-writer — Claude Code, Codex & 40+ agents",
-      "descriptions": {
-        "zh": "数字生命卡兹克开源的 AI Skills 合集 | agent-cast（多模型协作）、leader、storage-analyzer、aihot、neat-freak、hv-analysis、khazix-writer — Claude Code, Codex & 40+ agents",
-        "en": "Digital Life Khazik's open source AI Skills collection | agent-cast (multi-model collaboration), leader, storage-analyzer, aihot, neat-freak, hv-analysis, khazix-writer — Claude Code, Codex & 40+ agents"
-      },
-      "language": "Python",
-      "stars_total": 23384,
-      "forks_total": 2459,
-      "stars_today": 175
-    },
-    {
-      "rank": 6,
-      "repo": "hindsightai/hindsight",
-      "owner": "hindsightai",
-      "name": "hindsight",
-      "url": "https://github.com/hindsightai/hindsight",
-      "description": "Hindsight: Agent Memory That Learns",
-      "descriptions": {
-        "zh": "事后诸葛亮：智能体的学习记忆",
-        "en": "Hindsight: Agent Memory That Learns"
-      },
-      "language": "Python",
-      "stars_total": 70540,
-      "forks_total": 8646,
-      "stars_today": 1288
+      "stars_total": 85966,
+      "forks_total": 6003,
+      "stars_today": 1418
     }
   ]
 }
