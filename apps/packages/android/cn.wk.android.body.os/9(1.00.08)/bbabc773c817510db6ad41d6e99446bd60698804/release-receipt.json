@@ -1,0 +1,7 @@
+{
+  "repository": "wk1995/BodyOS",
+  "source_sha": "bbabc773c817510db6ad41d6e99446bd60698804",
+  "packages": {
+    "android-release": "a4338c13cd07c954594f4a4af43c68bcbc7b2bf163628ae98d74411878506fba"
+  }
+}
