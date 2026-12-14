@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "version": 2,
-  "versionName": "page-20261213222159",
-  "versionNumber": "20261213222159",
+  "versionName": "page-20261214210407",
+  "versionNumber": "20261214210407",
   "release": {
-    "versionName": "page-20261213222159",
-    "versionNumber": "20261213222159"
+    "versionName": "page-20261214210407",
+    "versionNumber": "20261214210407"
   },
-  "updatedAt": "2026-11-03",
+  "updatedAt": "2026-12-14",
   "basePath": "packages/",
   "basePaths": {
     "android": "packages/android/",
@@ -30,20 +30,20 @@
       "readme": "",
       "readmeFile": "",
       "latest": {
-        "version": "8(1.00.07)",
-        "basePath": "packages/android/cn.wk.android.body.os/8(1.00.07)/",
-        "file": "BodyOS-1.00.07-20261023001.apk",
+        "version": "9(1.00.08)",
+        "basePath": "packages/android/cn.wk.android.body.os/9(1.00.08)/",
+        "file": "bbabc773c817510db6ad41d6e99446bd60698804/BodyOS-1.00.08-20261214001.apk",
         "files": [
           {
-            "file": "BodyOS-1.00.07-20261023001.apk",
+            "file": "bbabc773c817510db6ad41d6e99446bd60698804/BodyOS-1.00.08-20261214001.apk",
             "type": "apk",
             "size": "43.2 MB",
-            "updatedAt": "2026-10-23"
+            "updatedAt": "2026-12-14"
           }
         ],
         "readme": "",
         "readmeFile": "",
-        "updatedAt": "2026-10-23"
+        "updatedAt": "2026-12-14"
       },
       "versions": [
         {
@@ -141,10 +141,26 @@
           "readme": "",
           "readmeFile": "",
           "updatedAt": "2026-10-23"
+        },
+        {
+          "version": "9(1.00.08)",
+          "basePath": "packages/android/cn.wk.android.body.os/9(1.00.08)/",
+          "file": "bbabc773c817510db6ad41d6e99446bd60698804/BodyOS-1.00.08-20261214001.apk",
+          "files": [
+            {
+              "file": "bbabc773c817510db6ad41d6e99446bd60698804/BodyOS-1.00.08-20261214001.apk",
+              "type": "apk",
+              "size": "43.2 MB",
+              "updatedAt": "2026-12-14"
+            }
+          ],
+          "readme": "",
+          "readmeFile": "",
+          "updatedAt": "2026-12-14"
         }
       ],
       "hasHistory": true,
-      "updatedAt": "2026-10-23"
+      "updatedAt": "2026-12-14"
     },
     {
       "id": "android/com.wk.car.manger",
