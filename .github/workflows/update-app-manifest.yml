@@ -16,6 +16,8 @@ jobs:
   update-and-deploy:
     if: github.ref_name == 'main'
     runs-on: ubuntu-latest
+    env:
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -55,13 +57,180 @@ jobs:
           fi
 
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: .
+
+      - name: Wait for Pages artifact
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const artifactName = process.env.PAGES_ARTIFACT_NAME;
+            if (!artifactName) {
+              throw new Error('PAGES_ARTIFACT_NAME is required.');
+            }
+
+            const resultsUrl = process.env.ACTIONS_RESULTS_URL;
+            const runtimeToken = process.env.ACTIONS_RUNTIME_TOKEN;
+            if (!resultsUrl || !runtimeToken) {
+              throw new Error('Missing ACTIONS_RESULTS_URL or ACTIONS_RUNTIME_TOKEN in runtime environment.');
+            }
+
+            function getBackendIdsFromToken(token) {
+              const parts = token.split('.');
+              if (parts.length < 2) {
+                throw new Error('Invalid ACTIONS_RUNTIME_TOKEN JWT format.');
+              }
+              let payload;
+              try {
+                payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+              } catch (err) {
+                throw new Error(`Failed to decode ACTIONS_RUNTIME_TOKEN payload: ${err.message}`);
+              }
+              const scp = typeof payload?.scp === 'string' ? payload.scp : '';
+              for (const scope of scp.split(' ')) {
+                const scopeParts = scope.split(':');
+                if (scopeParts[0] === 'Actions.Results') {
+                  if (scopeParts.length !== 3 || !scopeParts[1] || !scopeParts[2]) {
+                    throw new Error('ACTIONS_RUNTIME_TOKEN Actions.Results scope is malformed.');
+                  }
+                  return {
+                    workflowRunBackendId: scopeParts[1],
+                    workflowJobRunBackendId: scopeParts[2],
+                  };
+                }
+              }
+              throw new Error('ACTIONS_RUNTIME_TOKEN is missing the Actions.Results scope.');
+            }
+
+            function isRetryableStatus(status) {
+              return status === 408 || status === 429 || status >= 500;
+            }
+
+            function parseRetryAfterMs(headerValue, maxDelayMs) {
+              if (!headerValue) {
+                return null;
+              }
+              const seconds = Number(headerValue);
+              if (Number.isFinite(seconds) && seconds > 0) {
+                return Math.min(Math.round(seconds * 1000), maxDelayMs);
+              }
+              return null;
+            }
+
+            const { workflowRunBackendId, workflowJobRunBackendId } = getBackendIdsFromToken(runtimeToken);
+            const endpoint = new URL(
+              '/twirp/github.actions.results.api.v1.ArtifactService/ListArtifacts',
+              new URL(resultsUrl).origin
+            ).href;
+            const requestBody = JSON.stringify({
+              workflow_run_backend_id: workflowRunBackendId,
+              workflow_job_run_backend_id: workflowJobRunBackendId,
+            });
+
+            const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const delaysMs = [1000, 2000, 4000, 8000, 15000, 15000, 15000];
+            const maxAttempts = delaysMs.length + 1;
+            const requestTimeoutMs = 15000;
+
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+              let response;
+              let rawBody = '';
+              try {
+                response = await fetch(endpoint, {
+                  method: 'POST',
+                  headers: {
+                    Authorization: `Bearer ${runtimeToken}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: requestBody,
+                  signal: AbortSignal.timeout(requestTimeoutMs),
+                });
+                rawBody = await response.text();
+              } catch (err) {
+                const diagnostic = `Network/timeout error querying Twirp ListArtifacts: ${err?.message || String(err)}`;
+                if (attempt === maxAttempts) {
+                  throw new Error(`Failed querying Pages artifact "${artifactName}" after ${maxAttempts} attempts: ${diagnostic}`);
+                }
+                const delayMs = delaysMs[attempt - 1];
+                core.warning(`${diagnostic} (attempt ${attempt}/${maxAttempts}), retrying in ${delayMs}ms...`);
+                await sleep(delayMs);
+                continue;
+              }
+
+              const bodySnippet = rawBody.replace(/\s+/g, ' ').trim().slice(0, 300);
+              if (!response.ok) {
+                const diagnostic = `Twirp ListArtifacts returned HTTP ${response.status}${bodySnippet ? `: ${bodySnippet}` : ''}`;
+                if (!isRetryableStatus(response.status)) {
+                  throw new Error(`Non-retryable error querying Pages artifact "${artifactName}": ${diagnostic}`);
+                }
+                if (attempt === maxAttempts) {
+                  throw new Error(`Failed querying Pages artifact "${artifactName}" after ${maxAttempts} attempts: ${diagnostic}`);
+                }
+                const retryAfterMs = response.status === 429
+                  ? parseRetryAfterMs(response.headers?.get?.('retry-after'), 15000)
+                  : null;
+                const delayMs = retryAfterMs ?? delaysMs[attempt - 1];
+                core.warning(`${diagnostic} (attempt ${attempt}/${maxAttempts}), retrying in ${delayMs}ms...`);
+                await sleep(delayMs);
+                continue;
+              }
+
+              let data;
+              try {
+                data = rawBody ? JSON.parse(rawBody) : {};
+              } catch (err) {
+                const diagnostic = `Twirp ListArtifacts returned invalid JSON (${err.message})${bodySnippet ? `: ${bodySnippet}` : ''}`;
+                if (attempt === maxAttempts) {
+                  throw new Error(`Failed querying Pages artifact "${artifactName}" after ${maxAttempts} attempts: ${diagnostic}`);
+                }
+                const delayMs = delaysMs[attempt - 1];
+                core.warning(`${diagnostic} (attempt ${attempt}/${maxAttempts}), retrying in ${delayMs}ms...`);
+                await sleep(delayMs);
+                continue;
+              }
+
+              if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+                throw new Error(`Unexpected Twirp ListArtifacts response payload for "${artifactName}".`);
+              }
+              if (data.artifacts !== undefined && !Array.isArray(data.artifacts)) {
+                throw new Error(`Unexpected Twirp ListArtifacts artifacts field for "${artifactName}".`);
+              }
+
+              const artifacts = data.artifacts ?? [];
+              const matches = artifacts.filter((artifact) => artifact && artifact.name === artifactName);
+
+              if (matches.length === 1) {
+                const artifactId = matches[0].databaseId ?? matches[0].database_id ?? 'unknown';
+                core.info(`Pages artifact "${artifactName}" (id=${artifactId}) is visible in Twirp ListArtifacts (attempt ${attempt}/${maxAttempts}).`);
+                return;
+              }
+
+              if (matches.length > 1) {
+                throw new Error(
+                  `Multiple artifacts named "${artifactName}" (${matches.length}) were found in Twirp ListArtifacts; aborting before deployment.`
+                );
+              }
+
+              if (attempt === maxAttempts) {
+                throw new Error(
+                  `Timed out waiting for Pages artifact "${artifactName}" in Twirp ListArtifacts after ${maxAttempts} attempts (last total artifacts: ${artifacts.length}).`
+                );
+              }
+
+              const delayMs = delaysMs[attempt - 1];
+              core.info(
+                `Pages artifact "${artifactName}" is not visible in Twirp ListArtifacts yet (attempt ${attempt}/${maxAttempts}, total artifacts: ${artifacts.length}), retrying in ${delayMs}ms...`
+              );
+              await sleep(delayMs);
+            }
 
       - name: Deploy Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
