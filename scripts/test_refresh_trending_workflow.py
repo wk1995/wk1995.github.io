@@ -46,8 +46,16 @@ class RefreshTrendingWorkflowTest(unittest.TestCase):
         self.assertIn("APP_MANIFEST_VERSION_NAME=page-", workflow)
         self.assertIn("python scripts/generate_app_manifest.py", workflow)
         self.assertIn("git push origin HEAD:page", workflow)
-        self.assertIn("actions/upload-pages-artifact@", workflow)
-        self.assertIn("actions/deploy-pages@", workflow)
+        self.assertIn("actions/configure-pages@v6", workflow)
+        self.assertIn("actions/upload-pages-artifact@v5", workflow)
+        self.assertIn("actions/deploy-pages@v5", workflow)
+        self.assertIn("actions: read", workflow)
+        self.assertIn("name: Wait for Pages artifact", workflow)
+        self.assertIn('select(.name == "github-pages" and .expired == false)', workflow)
+        self.assertLess(
+            workflow.index("name: Wait for Pages artifact"),
+            workflow.index("name: Deploy Pages"),
+        )
         self.assertNotIn("TARGET_BRANCH", workflow)
         self.assertNotIn("APP_MANIFEST_VERSION_NAME=main-", workflow)
 
