@@ -1,55 +1,55 @@
 {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-15T03:03:15.110959+00:00",
+  "generated_at": "2026-12-15T20:15:32.385332+00:00",
   "items": [
     {
       "rank": 1,
+      "repo": "BitterSecurity/Decepticon",
+      "owner": "BitterSecurity",
+      "name": "Decepticon",
+      "url": "https://github.com/BitterSecurity/Decepticon",
+      "description": "Autonomous Hacking Agent for Red Team",
+      "descriptions": {
+        "zh": "Autonomous Hacking Agent for Red Team",
+        "en": "Autonomous Hacking Agent for Red Team"
+      },
+      "language": "Python",
+      "stars_total": 15634,
+      "forks_total": 2802,
+      "stars_today": 1689
+    },
+    {
+      "rank": 2,
       "repo": "heygen-com/hyperframes",
       "owner": "heygen-com",
       "name": "hyperframes",
       "url": "https://github.com/heygen-com/hyperframes",
       "description": "Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen.",
       "descriptions": {
-        "zh": "开源 AI 视频编辑器：编辑您自己的素材，或者使用 Claude Code、Codex 或免费的 Studio 应用程序创建和重新制作任何视频。编写 HTML，渲染 MP4。作者：HeyGen。",
+        "zh": "Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen.",
         "en": "Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen."
       },
       "language": "TypeScript",
-      "stars_total": 104559,
-      "forks_total": 9946,
-      "stars_today": 1514
-    },
-    {
-      "rank": 2,
-      "repo": "mksglu/context-mode",
-      "owner": "mksglu",
-      "name": "context-mode",
-      "url": "https://github.com/mksglu/context-mode",
-      "description": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry.",
-      "descriptions": {
-        "zh": "免费的本地插件，可将工具输出保留在编码代理的上下文窗口之外。沙箱和 SQLite FTS5 搜索，上下文字节数减少 99%。可与 Claude Code、Codex、Pi、OMP、OpenCode、Gemini CLI、Copilot CLI 和另外 4 个代理配合使用。零遥测。",
-        "en": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry."
-      },
-      "language": "JavaScript",
-      "stars_total": 40409,
-      "forks_total": 2675,
-      "stars_today": 1527
+      "stars_total": 106453,
+      "forks_total": 10069,
+      "stars_today": 3188
     },
     {
       "rank": 3,
-      "repo": "abhinavxd/libredesk",
-      "owner": "abhinavxd",
-      "name": "libredesk",
-      "url": "https://github.com/abhinavxd/libredesk",
-      "description": "Open-source, self-hosted customer support desk in a single binary. A lightweight alternative to Intercom, Zendesk, Chatwoot.",
+      "repo": "NousResearch/hermes-agent",
+      "owner": "NousResearch",
+      "name": "hermes-agent",
+      "url": "https://github.com/NousResearch/hermes-agent",
+      "description": "The agent that grows with you",
       "descriptions": {
-        "zh": "单个二进制文件中的开源、自托管客户支持台。 Intercom、Zendesk、Chatwoot 的轻量级替代品。",
-        "en": "Open-source, self-hosted customer support desk in a single binary. A lightweight alternative to Intercom, Zendesk, Chatwoot."
+        "zh": "The agent that grows with you",
+        "en": "The agent that grows with you"
       },
-      "language": "Go",
-      "stars_total": 5030,
-      "forks_total": 701,
-      "stars_today": 768
+      "language": "Python",
+      "stars_total": 272906,
+      "forks_total": 62540,
+      "stars_today": 671
     },
     {
       "rank": 4,
@@ -59,45 +59,45 @@
       "url": "https://github.com/horizon-rust/horizon",
       "description": "Minecraft 26.3 rewritten in Rust.",
       "descriptions": {
-        "zh": "Minecraft 26.3 用 Rust 重写。",
+        "zh": "Minecraft 26.3 rewritten in Rust.",
         "en": "Minecraft 26.3 rewritten in Rust."
       },
       "language": "Rust",
-      "stars_total": 13026,
-      "forks_total": 2519,
-      "stars_today": 85
+      "stars_total": 13832,
+      "forks_total": 2547,
+      "stars_today": 1215
     },
     {
       "rank": 5,
-      "repo": "openai/skills",
-      "owner": "openai",
-      "name": "skills",
-      "url": "https://github.com/openai/skills",
-      "description": "Skills Catalog for Codex",
+      "repo": "twobirdsfly/Hentai-Park",
+      "owner": "twobirdsfly",
+      "name": "Hentai-Park",
+      "url": "https://github.com/twobirdsfly/Hentai-Park",
+      "description": "跨平台成人内容聚合客户端：图集、视频、音声、小说与游戏资源，支持聚合搜索、排行榜、阅读播放、订阅追更、离线下载与隐私保护 | Cross-platform adult content client for images, videos, asmr, novels and game resources; unified search, rankings, reading, playback, subscriptions, offline downloads and privacy controls",
       "descriptions": {
-        "zh": "法典技能目录",
-        "en": "Skills Catalog for Codex"
+        "zh": "跨平台成人内容聚合客户端：图集、视频、音声、小说与游戏资源，支持聚合搜索、排行榜、阅读播放、订阅追更、离线下载与隐私保护 | Cross-platform adult content client for images, videos, asmr, novels and game resources; unified search, rankings, reading, playback, subscriptions, offline downloads and privacy controls",
+        "en": "跨平台成人内容聚合客户端：图集、视频、音声、小说与游戏资源，支持聚合搜索、排行榜、阅读播放、订阅追更、离线下载与隐私保护 | Cross-platform adult content client for images, videos, asmr, novels and game resources; unified search, rankings, reading, playback, subscriptions, offline downloads and privacy controls"
       },
-      "language": "Python",
-      "stars_total": 29920,
-      "forks_total": 2233,
-      "stars_today": 95
+      "language": "TypeScript",
+      "stars_total": 17221,
+      "forks_total": 2012,
+      "stars_today": 2655
     },
     {
       "rank": 6,
-      "repo": "Alishahryar1/free-claude-code",
-      "owner": "Alishahryar1",
-      "name": "free-claude-code",
-      "url": "https://github.com/Alishahryar1/free-claude-code",
-      "description": "Use Claude Code, Codex, Antigravity, VSCode, Pi, and OpenCode (and 6 other harnesses) for free (1.3B+ free tokens) from your terminal, app, IDE, or phone, and now from the browser with native browser sessions (multi-harness + multi-model) like OpenClaw (voice supported + ToS friendly)",
+      "repo": "obra/superpowers",
+      "owner": "obra",
+      "name": "superpowers",
+      "url": "https://github.com/obra/superpowers",
+      "description": "An agentic skills framework & software development methodology that works.",
       "descriptions": {
-        "zh": "从您的终端、应用程序、IDE 或手机免费使用 Claude Code、Codex、Antigravity、VSCode、Pi 和 OpenCode（以及其他 6 个工具）（1.3B+ 免费代币），现在可以从具有本机浏览器会话（多工具 + 多模型）的浏览器（如 OpenClaw）（支持语音 + ToS 友好）使用",
-        "en": "Use Claude Code, Codex, Antigravity, VSCode, Pi, and OpenCode (and 6 other harnesses) for free (1.3B+ free tokens) from your terminal, app, IDE, or phone, and now from the browser with native browser sessions (multi-harness + multi-model) like OpenClaw (voice supported + ToS friendly)"
+        "zh": "An agentic skills framework & software development methodology that works.",
+        "en": "An agentic skills framework & software development methodology that works."
       },
-      "language": "Python",
-      "stars_total": 80080,
-      "forks_total": 12464,
-      "stars_today": 496
+      "language": "Shell",
+      "stars_total": 338420,
+      "forks_total": 30202,
+      "stars_today": 589
     }
   ]
 }
