@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-14T15:32:29.198423+00:00",
+  "generated_at": "2026-12-15T03:03:15.110959+00:00",
   "items": [
     {
       "rank": 1,
@@ -15,9 +15,9 @@
         "en": "Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen."
       },
       "language": "TypeScript",
-      "stars_total": 103215,
-      "forks_total": 9790,
-      "stars_today": 2731
+      "stars_total": 104559,
+      "forks_total": 9946,
+      "stars_today": 1514
     },
     {
       "rank": 2,
@@ -31,9 +31,9 @@
         "en": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry."
       },
       "language": "JavaScript",
-      "stars_total": 40030,
-      "forks_total": 2832,
-      "stars_today": 1524
+      "stars_total": 40409,
+      "forks_total": 2675,
+      "stars_today": 1527
     },
     {
       "rank": 3,
@@ -47,9 +47,9 @@
         "en": "Open-source, self-hosted customer support desk in a single binary. A lightweight alternative to Intercom, Zendesk, Chatwoot."
       },
       "language": "Go",
-      "stars_total": 4733,
-      "forks_total": 626,
-      "stars_today": 773
+      "stars_total": 5030,
+      "forks_total": 701,
+      "stars_today": 768
     },
     {
       "rank": 4,
@@ -63,9 +63,9 @@
         "en": "Minecraft 26.3 rewritten in Rust."
       },
       "language": "Rust",
-      "stars_total": 12484,
-      "forks_total": 2440,
-      "stars_today": 131
+      "stars_total": 13026,
+      "forks_total": 2519,
+      "stars_today": 85
     },
     {
       "rank": 5,
@@ -79,9 +79,9 @@
         "en": "Skills Catalog for Codex"
       },
       "language": "Python",
-      "stars_total": 29712,
-      "forks_total": 2155,
-      "stars_today": 99
+      "stars_total": 29920,
+      "forks_total": 2233,
+      "stars_today": 95
     },
     {
       "rank": 6,
@@ -95,9 +95,9 @@
         "en": "Use Claude Code, Codex, Antigravity, VSCode, Pi, and OpenCode (and 6 other harnesses) for free (1.3B+ free tokens) from your terminal, app, IDE, or phone, and now from the browser with native browser sessions (multi-harness + multi-model) like OpenClaw (voice supported + ToS friendly)"
       },
       "language": "Python",
-      "stars_total": 79757,
-      "forks_total": 12385,
-      "stars_today": 500
+      "stars_total": 80080,
+      "forks_total": 12464,
+      "stars_today": 496
     }
   ]
 }
