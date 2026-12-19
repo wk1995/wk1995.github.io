@@ -1,26 +1,10 @@
 {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-18T06:28:44.113431+00:00",
+  "generated_at": "2026-12-19T06:06:20.839985+00:00",
   "items": [
     {
       "rank": 1,
-      "repo": "openai/plugins",
-      "owner": "openai",
-      "name": "plugins",
-      "url": "https://github.com/openai/plugins",
-      "description": "OpenAI Plugins",
-      "descriptions": {
-        "zh": "OpenAI 插件",
-        "en": "OpenAI Plugins"
-      },
-      "language": "JavaScript",
-      "stars_total": 11538,
-      "forks_total": 1356,
-      "stars_today": 1248
-    },
-    {
-      "rank": 2,
       "repo": "mattpocock/skills",
       "owner": "mattpocock",
       "name": "skills",
@@ -31,28 +15,60 @@
         "en": "Skills for Real Engineers. Straight from my .agents directory."
       },
       "language": "Shell",
-      "stars_total": 351155,
-      "forks_total": 29773,
-      "stars_today": 1347
+      "stars_total": 352262,
+      "forks_total": 29871,
+      "stars_today": 1243
+    },
+    {
+      "rank": 2,
+      "repo": "Leonxlnx/cinetic",
+      "owner": "Leonxlnx",
+      "name": "cinetic",
+      "url": "https://github.com/Leonxlnx/cinetic",
+      "description": "Cinematic launch films and motion design from code, directed by your coding agent.",
+      "descriptions": {
+        "zh": "在您的编码代理的指导下，通过代码进行电影放映和动作设计。",
+        "en": "Cinematic launch films and motion design from code, directed by your coding agent."
+      },
+      "language": "TypeScript",
+      "stars_total": 4271,
+      "forks_total": 287,
+      "stars_today": 677
     },
     {
       "rank": 3,
-      "repo": "shanraisshan/claude-code-best-practice",
-      "owner": "shanraisshan",
-      "name": "claude-code-best-practice",
-      "url": "https://github.com/shanraisshan/claude-code-best-practice",
-      "description": "from vibe coding to agentic engineering - practice makes claude perfect",
+      "repo": "openai/plugins",
+      "owner": "openai",
+      "name": "plugins",
+      "url": "https://github.com/openai/plugins",
+      "description": "OpenAI Plugins",
       "descriptions": {
-        "zh": "从氛围编码到代理工程 - 实践使克劳德变得完美",
-        "en": "from vibe coding to agentic engineering - practice makes claude perfect"
+        "zh": "OpenAI 插件",
+        "en": "OpenAI Plugins"
       },
-      "language": "HTML",
-      "stars_total": 72800,
-      "forks_total": 7114,
-      "stars_today": 1265
+      "language": "JavaScript",
+      "stars_total": 12086,
+      "forks_total": 1417,
+      "stars_today": 1136
     },
     {
       "rank": 4,
+      "repo": "php/php-src",
+      "owner": "php",
+      "name": "php-src",
+      "url": "https://github.com/php/php-src",
+      "description": "The PHP Interpreter",
+      "descriptions": {
+        "zh": "PHP 解释器",
+        "en": "The PHP Interpreter"
+      },
+      "language": "C",
+      "stars_total": 42005,
+      "forks_total": 8566,
+      "stars_today": 24
+    },
+    {
+      "rank": 5,
       "repo": "google-gemini/gemini-skills",
       "owner": "google-gemini",
       "name": "gemini-skills",
@@ -63,41 +79,25 @@
         "en": "Skills for the Gemini API, SDK and model/agent interactions"
       },
       "language": "Python",
-      "stars_total": 6167,
-      "forks_total": 653,
-      "stars_today": 265
-    },
-    {
-      "rank": 5,
-      "repo": "danieldaeschle/rusty-teams",
-      "owner": "danieldaeschle",
-      "name": "rusty-teams",
-      "url": "https://github.com/danieldaeschle/rusty-teams",
-      "description": "A fast, native Microsoft Teams chat client.",
-      "descriptions": {
-        "zh": "快速、原生的 Microsoft Teams 聊天客户端。",
-        "en": "A fast, native Microsoft Teams chat client."
-      },
-      "language": "Rust",
-      "stars_total": 3124,
-      "forks_total": 333,
-      "stars_today": 670
+      "stars_total": 6668,
+      "forks_total": 684,
+      "stars_today": 718
     },
     {
       "rank": 6,
-      "repo": "gofiber/fiber",
-      "owner": "gofiber",
-      "name": "fiber",
-      "url": "https://github.com/gofiber/fiber",
-      "description": "⚡️ Express inspired web framework written in Go",
+      "repo": "commaai/openpilot",
+      "owner": "commaai",
+      "name": "openpilot",
+      "url": "https://github.com/commaai/openpilot",
+      "description": "openpilot is an operating system for robotics. Currently, it upgrades the driver assistance system on 300+ supported cars.",
       "descriptions": {
-        "zh": "⚡️ 用 Go 编写的受 Express 启发的 Web 框架",
-        "en": "⚡️ Express inspired web framework written in Go"
+        "zh": "openpilot 是一个机器人操作系统。目前，它升级了 300 多辆支持的汽车的驾驶员辅助系统。",
+        "en": "openpilot is an operating system for robotics. Currently, it upgrades the driver assistance system on 300+ supported cars."
       },
-      "language": "Go",
-      "stars_total": 41033,
-      "forks_total": 2253,
-      "stars_today": 385
+      "language": "Python",
+      "stars_total": 65903,
+      "forks_total": 11623,
+      "stars_today": 719
     }
   ]
 }
