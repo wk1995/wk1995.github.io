@@ -1,0 +1,107 @@
+const DouyinData = (() => {
+  const metrics = ["views", "likes", "comments", "saves", "shares"];
+  const fields = ["id", "title", "author", "published", "category", ...metrics, "text"];
+  const aliases = {
+    views: ["views", "playCount", "viewCount", "playNum"],
+    likes: ["likes", "diggCount", "likeCount", "diggNum"],
+    comments: ["comments", "commentCount", "commentNum"],
+    saves: ["saves", "collectCount", "favoriteCount", "collectNum"],
+    shares: ["shares", "shareCount", "shareNum"],
+  };
+
+  // CLI responses may mix upstream PascalCase and snake_case fields.
+  function lookup(object) {
+    const values = new Map(Object.entries(object || {}).map(([key, value]) =>
+      [key.replaceAll("_", "").toLowerCase(), value]));
+    return (...keys) => {
+      for (const key of keys) {
+        const value = values.get(key.toLowerCase());
+        if (value != null && value !== "") return value;
+      }
+    };
+  }
+
+  function date(value) {
+    if (!value) return null;
+    const n = Number(value);
+    const result = new Date(!Number.isFinite(n) ? value : n < 1e11 ? n * 1000 : n > 1e14 ? n / 1000 : n);
+    return Number.isNaN(result.getTime()) ? null : result;
+  }
+
+  function record(raw) {
+    if (typeof raw === "string" || typeof raw === "number") raw = { id: raw };
+    const outer = lookup(raw);
+    const item = outer("awemeInfo", "videoInfo", "itemInfo", "item", "aweme", "videoDetail") || raw;
+    const inner = lookup(item);
+    const get = (...keys) => inner(...keys) ?? outer(...keys);
+    const id = String(get("itemId", "videoId", "awemeId", "id") ?? "");
+    if (!/^[1-9]\d{0,18}$/.test(id)) return null;
+    const author = get("author", "authorName", "nickname", "authorInfo");
+    const result = {
+      id,
+      title: String(get("title", "desc", "description", "itemTitle", "videoTitle") || ""),
+      author: typeof author === "string" ? author : String(lookup(author)("nickname", "name") || ""),
+      published: date(get("published", "createTime", "publishTime"))?.toISOString() || "",
+      category: String(outer("category") || "").slice(0, 48),
+      text: String(get("highQualityText", "text") || ""),
+    };
+    const stats = lookup(get("statistics", "stats", "stat", "statisticsInfo", "itemStats"));
+    for (const metric of metrics) {
+      const value = stats(...aliases[metric]) ?? get(...aliases[metric]);
+      result[metric] = /^\d+$/.test(value) ? Number(value) : null;
+    }
+    return result;
+  }
+
+  function page(data) {
+    let cursor, more;
+    for (let depth = 0; depth < 5 && data; depth++) {
+      const get = lookup(data);
+      cursor = get("cursor", "nextCursor", "maxCursor") ?? cursor;
+      more = get("hasMore", "hasNext") ?? more;
+      const list = Array.isArray(data) ? data : get("items", "itemList", "videos", "videoList", "awemeList",
+        "collectList", "favorites", "list", "itemIds", "itemIdList", "videoIds", "awemeIds", "publishList",
+        "videoInfoList", "itemInfoList", "videoItemList", "collectVideoList", "videoIdList", "records");
+      if (Array.isArray(list)) {
+        const rows = list.map(record).filter(Boolean);
+        if (list.length && !rows.length) return null;
+        const next = ![0, "0", false, "false"].includes(more) && /^[1-9]\d{0,18}$/.test(cursor) ? String(cursor) : "";
+        return { rows, next, skipped: list.length - rows.length };
+      }
+      data = get("data", "result", "response");
+    }
+    return null;
+  }
+
+  function transcript(data) {
+    for (let depth = 0; depth < 5 && data; depth++) {
+      const get = lookup(data);
+      const text = get("highQualityText", "text");
+      if (typeof text === "string") return text;
+      data = get("data", "result", "response");
+    }
+    return "";
+  }
+
+  function merge(existing, incoming, append = false) {
+    const map = new Map(existing.map(item => [item.id, item]));
+    for (const item of incoming) {
+      const prior = map.get(item.id);
+      map.set(item.id, { ...item, category: prior?.category || item.category, text: item.text || prior?.text || "" });
+    }
+    if (append) return [...map.values()];
+    return [...new Set([...incoming.map(row => row.id), ...map.keys()])].map(id => map.get(id));
+  }
+
+  function csv(rows) {
+    const escape = value => {
+      let cell = String(value ?? "");
+      if (/^[\s]*[=+@-]|^[\t\r\n]/.test(cell)) cell = "'" + cell;
+      return '"' + cell.replaceAll('"', '""') + '"';
+    };
+    return "\uFEFF" + [fields.join(","), ...rows.map(row => fields.map(key => escape(row[key])).join(","))].join("\r\n");
+  }
+
+  return { metrics, date, page, transcript, merge, csv };
+})();
+if (typeof module !== "undefined") module.exports = DouyinData;

@@ -4,6 +4,7 @@ const path = require("path");
 const { exec } = require("child_process");
 
 const douyinHandler = require("../api/douyin/resolve.js");
+const douyinCli = require("../api/douyin/cli.js");
 
 const root = path.resolve(__dirname, "..");
 const preferredPort = Number(process.env.PORT || process.argv[2] || 8010);
@@ -60,6 +61,16 @@ function createServer() {
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
+      if (url.pathname.startsWith("/douyin/")) res.setHeader("X-Frame-Options", "DENY");
+      if (url.pathname === "/api/douyin/cli") {
+        await douyinCli(req, res);
+        return;
+      }
+
+      if (url.pathname.startsWith("/api/video/env/")) {
+        await require("../api/video/env.js")(req, res);
+        return;
+      }
       if (url.pathname === "/api/douyin/resolve") {
         await douyinHandler(req, res);
         return;

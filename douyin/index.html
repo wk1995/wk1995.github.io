@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>抖音工作台 | WK1995</title>
+  <meta name="description" content="用抖音开放 CLI 浏览作品与收藏，分析作品表现，整理视频文稿。">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="stylesheet" href="../assets/douyin.css">
+</head>
+<body data-page="douyin">
+  <nav class="site-topbar">
+    <a class="home" href="../"><span aria-hidden="true">←</span> WK1995</a>
+    <div class="topbar-right">
+      <div class="control-row">
+        <label class="control-group" for="language-select">
+          <span class="control-label" id="language-label" data-i18n="controls.language">语言</span>
+          <select class="language-select" id="language-select" aria-label="语言">
+            <option value="zh">简体中文</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <div class="control-group">
+          <span class="control-label" id="theme-caption" data-i18n="controls.theme">主题</span>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换主题">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path id="theme-icon" d="M9.598 1.591a.75.75 0 0 1 .287.857 6.998 6.998 0 0 0 8.442 8.442.75.75 0 0 1 .857.287.75.75 0 0 1-.131.94A8.5 8.5 0 1 1 8.658.722a.75.75 0 0 1 .94-.131Z"></path>
+            </svg>
+            <span id="theme-label" data-i18n="controls.theme.dark">暗色</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <main>
+    <header>
+      <div>
+        <h1><span data-en="Douyin">抖音</span><span class="accent" data-en=" Studio">工作台</span></h1>
+        <p data-en="Browse your library, compare performance and edit video transcripts.">管理作品与收藏，分析作品表现，整理视频文稿。</p>
+      </div>
+      <svg class="wave" viewBox="0 0 300 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="signal">
+            <stop stop-color="#00c9c3"/>
+            <stop offset=".5" stop-color="currentColor"/>
+            <stop offset="1" stop-color="#ff4268"/>
+          </linearGradient>
+        </defs>
+        <path stroke="url(#signal)" stroke-width="5" stroke-linecap="round"
+          d="M5 49v2 M15 47v6 M25 44v12 M35 48v4 M45 40v20 M55 30v40 M65 20v60 M75 36v28 M85 41v18 M95 32v36 M105 42v16 M115 45v10 M125 34v32 M135 16v68 M145 5v90 M155 23v54 M165 38v24 M175 30v40 M185 40v20 M195 44v12 M205 39v22 M215 26v48 M225 16v68 M235 32v36 M245 37v26 M255 44v12 M265 48v4 M275 44v12 M285 47v6 M295 49v2"/>
+      </svg>
+    </header>
+
+    <div class="workspace">
+      <aside>
+        <section id="account">
+          <h2 data-en="Douyin account">抖音账号</h2>
+          <div id="profiles" hidden>
+            <label for="profile" class="sr-only" data-en="Selected profile">当前账号</label>
+            <select id="profile"></select>
+            <div class="bar">
+              <button id="add-profile" data-en="+ Add account">＋ 添加账号</button>
+              <button id="edit-profile" data-en="Manage">管理</button>
+            </div>
+          </div>
+          <p id="mode"></p>
+          <p id="expiry"></p>
+          <div class="bar">
+            <button id="login" class="primary" data-cli data-en="Scan to sign in">扫码登录</button>
+            <button id="reauth" data-cli data-en="Reauthorize" hidden>重新授权</button>
+            <button id="logout" data-cli data-en="Sign out" hidden>退出登录</button>
+            <button id="status" data-cli data-en="Check status">检查状态</button>
+            <button id="setup" data-goto="settings" data-en="Local setup" hidden>配置本机</button>
+          </div>
+        </section>
+        <nav id="modules" aria-label="Douyin">
+          <button data-goto="videos" aria-pressed="true" data-en="My videos">我的作品</button>
+          <button data-goto="favorites" data-en="Favorites">我的收藏</button>
+          <button data-goto="analysis" data-en="Analytics">作品分析</button>
+          <button id="compare-link" data-goto="compare" data-en="Compare" hidden>账号对比</button>
+          <button data-goto="editor" data-en="Text &amp; AI">文稿与 AI</button>
+          <button data-goto="tools" data-en="Video tools">视频工具</button>
+          <button data-goto="settings" data-en="CLI settings">CLI 管理</button>
+        </nav>
+      </aside>
+
+      <div class="console">
+        <div class="row" id="profile-info" hidden>
+          <strong id="profile-name"></strong>
+          <span id="saved" role="status"></span>
+          <button id="reload" hidden data-en="Reload from disk">重新读取</button>
+        </div>
+        <p id="hint" role="status"></p>
+        <section id="library">
+          <div class="row">
+            <h2 id="library-title"></h2>
+            <div class="bar">
+              <button id="import" data-en="Import JSON">导入 JSON</button>
+              <input type="file" hidden id="file" accept=".json,application/json">
+              <button id="json" data-en="Export JSON">导出 JSON</button>
+              <button id="csv" data-en="Export CSV">导出 CSV</button>
+            </div>
+          </div>
+          <form id="query" class="bar">
+            <label><span data-en="From">开始日期</span><input type="date" id="from" min="1970-01-02" max="9999-12-31"></label>
+            <label><span data-en="Through">结束日期</span><input type="date" id="to" min="1970-01-02" max="9999-12-31"></label>
+            <label><span data-en="Page size">每页条数</span>
+              <select id="count"><option>5</option><option selected>10</option><option>20</option><option>30</option></select>
+            </label>
+            <button class="primary" data-cli id="run" data-en="Load list">加载列表</button>
+          </form>
+          <div class="bar" id="filters" hidden>
+            <label class="grow"><span data-en="Search title, author or ID">搜索标题、作者或 ID</span><input type="search" id="search"></label>
+            <label id="category-filter"><span data-en="Category">收藏分类</span><select id="category"></select></label>
+            <button id="sync" data-cli data-en="Sync latest">同步最新</button>
+            <button id="clear" data-en="Clear list">清空列表</button>
+          </div>
+          <div class="empty" id="empty">
+            <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="14" y="7" width="36" height="50" rx="7"/>
+              <path d="M8 15v34M56 15v34M27 23l13 9-13 9Z" stroke-linejoin="round"/>
+            </svg>
+            <h3 id="empty-title"></h3><p id="empty-detail"></p>
+          </div>
+          <div id="rows"></div>
+          <div class="row"><span id="total"></span><button id="more" data-cli data-en="Load more" hidden>加载更多</button></div>
+          <p class="note" id="offline-note" data-en="Lists and categories stay in this tab. Export JSON before closing to keep a backup.">列表和分类仅保留在当前页面，关闭前可导出 JSON 备份。</p>
+        </section>
+
+        <section id="analysis" hidden>
+          <div class="row">
+            <h2 data-en="Video performance">作品分析</h2>
+            <button data-goto="videos" data-en="Go to videos">查看作品</button>
+          </div>
+          <p data-en="Based on loaded videos. Missing values are excluded.">统计范围为已加载的作品，未返回的指标不计入统计。</p>
+          <div id="metrics"></div>
+          <div id="charts">
+            <div class="row"><h3 data-en="Top 10 videos">作品排行 · 前 10</h3><select id="metric" aria-label="Metric"></select></div>
+            <div id="ranking"></div>
+            <h3 data-en="Totals by publication date">按发布日期汇总</h3>
+            <p data-en="Current totals for videos published each day, not daily changes.">每个日期显示当天发布作品的当前累计值，不代表当日增量。</p>
+            <div id="trend"></div>
+          </div>
+        </section>
+
+        <section id="compare" hidden>
+          <div class="row">
+            <h2 data-en="Compare accounts">账号对比</h2>
+            <button id="refresh-compare" data-en="Refresh">刷新</button>
+          </div>
+          <p data-en="Based on lists saved locally for each profile. Totals depend on how many videos you loaded. A dash means the metric was unavailable.">按每个账号在本机保存的列表汇总。不同账号加载的作品数量可能不同，缺失指标显示为横线。</p>
+          <div class="bar">
+            <label class="grow"><span data-en="Group">分组</span><select id="group-filter"></select></label>
+            <label class="grow"><span data-en="Metric">对比指标</span><select id="compare-metric"></select></label>
+          </div>
+          <div id="comparison"></div>
+        </section>
+
+        <section id="editor" hidden>
+          <h2 data-en="Video text &amp; AI">文稿与 AI</h2>
+          <form class="bar" id="text-form">
+            <label class="grow"><span data-en="Numeric video ID">数字作品 ID</span><input required id="video-id" inputmode="numeric" pattern="[1-9][0-9]{0,18}" autocomplete="off"></label>
+            <button data-cli class="primary" data-en="Get transcript">获取文稿</button>
+          </form>
+          <label><span data-en="Edit or paste text">编辑或粘贴文稿</span><textarea rows="9" id="draft"></textarea></label>
+          <div class="bar">
+            <button data-copy="draft" data-en="Copy">复制文稿</button>
+            <button id="markdown" data-en="Save Markdown">导出 Markdown</button>
+            <button id="erase" data-en="Clear">清空</button>
+          </div>
+          <h3 data-en="AI tools">AI 工具</h3>
+          <div class="bar">
+            <select id="task" aria-label="AI">
+              <option value="summary" data-en="Summarize">文稿总结</option>
+              <option value="analyze" data-en="Analyze content">内容分析</option>
+              <option value="rewrite" data-en="Rewrite">文案改写</option>
+              <option value="titles" data-en="Improve titles">标题优化</option>
+            </select>
+            <button class="primary" id="chat" data-en="Open chat draft ↗">打开 AI 聊天草稿 ↗</button>
+          </div>
+          <p data-en="Review the draft in Chat. Only clicking Send there will share it with your selected model.">在聊天页核对草稿，点击发送后才会将内容交给所选模型。</p>
+        </section>
+
+        <section id="tools" hidden>
+          <h2 data-en="Video tools">视频工具</h2>
+          <p data-en="Use the local resolver for videos you own or have permission to download. No CLI login required.">通过本地解析服务下载自己拥有或获准使用的视频，无需登录 CLI。</p>
+          <form id="resolve">
+            <label><span data-en="Douyin share text or link">抖音分享文案或链接</span><textarea id="share" required rows="4"></textarea></label>
+            <div class="bar">
+              <button id="resolve-button" class="primary" data-en="Resolve link">解析链接</button>
+              <button type="button" hidden id="configure" data-en="Enable local resolver">启用本地解析</button>
+              <a href="../video/" data-en="Open video editor ↗" target="_blank" rel="noopener">打开视频编辑器 ↗</a>
+            </div>
+          </form>
+          <a class="download" id="download" hidden download></a>
+        </section>
+
+        <section id="settings" hidden>
+          <div class="row"><h2 data-en="CLI settings">CLI 管理</h2><button id="refresh" data-en="Detect again">重新检测</button></div>
+          <p id="version"></p>
+          <div class="bar">
+            <button data-cli id="check" data-en="Check for updates">检查更新</button>
+            <button data-cli id="update" data-en="Install update" hidden>安装更新</button>
+            <a href="https://lf-aihub.douyinpic.com/obj/developer/douyin-open-cli/douyin-open-cli-installation-guide.md" target="_blank" rel="noopener noreferrer" data-en="Official installation guide ↗">官方安装指南 ↗</a>
+          </div>
+          <p data-en="Windows and manual installs may require a reinstall using the guide.">Windows 或手动安装的版本可能需要按官方指南重新安装。</p>
+          <h3 data-en="Start the local service">启动本地服务</h3>
+          <p data-en="From the repository root, run this command with Node.js 22.13 or later.">在仓库根目录使用 Node.js 22.13 或更高版本运行以下命令。</p>
+          <div class="terminal"><code id="server">node scripts/video-resolver-server.cjs</code><button data-copy="server" data-en="Copy">复制</button></div>
+          <a id="local" href="http://127.0.0.1:8024/douyin/" data-en="Open local page →">打开本地页面 →</a>
+          <h3 data-en="Terminal sign-in · default account only">终端登录 · 仅默认账号</h3>
+          <p data-en="Additional accounts must sign in from the account panel.">新增账号请从账号面板扫码登录。</p>
+          <div class="terminal"><code id="login-code">douyin-open-cli auth login</code><button data-copy="login-code" data-en="Copy">复制</button></div>
+          <div class="terminal"><code id="status-code">douyin-open-cli auth status</code><button data-copy="status-code" data-en="Copy">复制</button></div>
+        </section>
+        <details id="preview">
+          <summary data-en="CLI command">查看 CLI 命令</summary>
+          <div class="terminal"><code id="command"></code><button id="copy" data-copy="command" data-en="Copy">复制</button></div>
+        </details>
+        <details id="raw" hidden><summary data-en="Last query · JSON">上次查询 · JSON</summary><pre id="output" tabindex="0"></pre></details>
+      </div>
+    </div>
+    <dialog id="profile-dialog" aria-labelledby="profile-title">
+      <form id="profile-form">
+        <h2 id="profile-title"></h2>
+        <label><span data-en="Account label">账号备注</span><input id="nickname" required maxlength="40" autocomplete="off"></label>
+        <label><span data-en="Group (optional)">分组（可选）</span><input id="group" maxlength="24" list="groups" autocomplete="off"></label>
+        <datalist id="groups"></datalist>
+        <p id="profile-tip" data-en="Sign in separately with Douyin. The CLI writes unencrypted authorization files in a private temporary directory. Signing out or stopping the server normally clears them. Saved lists and drafts survive restarts.">每个新增账号需单独扫码。CLI 在本机私有临时目录写入未加密的授权文件，退出账号或正常停服时清理。重启后需重新扫码，已保存的列表和文稿仍可使用。</p>
+        <p id="profile-error" role="alert"></p>
+        <div class="bar">
+          <button type="button" id="remove-profile" data-en="Remove">移除账号</button>
+          <button type="button" id="cancel-profile" data-en="Cancel">取消</button>
+          <button type="submit" class="primary" id="save-profile" data-en="Save">保存</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="auth" aria-labelledby="auth-title">
+      <h2 id="auth-title" data-en="Sign in with Douyin">抖音扫码登录</h2>
+      <strong id="qr-name"></strong>
+      <p data-en="Read the terms, then scan the code in Douyin and confirm authorization.">请先阅读使用说明，再用抖音扫一扫并确认授权。</p>
+      <a href="https://lf3-cdn-tos.draftstatic.com/obj/ies-hotsoon-draft/microapp/86028a46-aa98-44d8-96eb-7b6add11cbe9.html" target="_blank" rel="noopener noreferrer" data-en="CLI terms ↗">CLI 使用说明 ↗</a>
+      <img width="224" height="224" id="qr" alt="Douyin QR" hidden>
+      <p role="status" id="pending"></p>
+      <div class="bar">
+        <button class="primary" id="complete" disabled data-en="I confirmed">我已确认</button>
+        <button id="close" data-en="Close">关闭</button>
+      </div>
+    </dialog>
+  </main>
+  <div id="notice" role="status"></div>
+  <script src="../assets/site.js"></script>
+  <script src="../assets/douyin-command.js"></script>
+  <script src="../assets/douyin-data.js"></script>
+  <script src="../assets/douyin.js"></script>
+</body>
+</html>

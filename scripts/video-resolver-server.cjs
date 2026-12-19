@@ -34,6 +34,11 @@ function routeApi(req, res) {
   const parsed = new URL(req.url, `http://${req.headers.host || `${host}:${port}`}`);
   const apiRoutes = [
     {
+      prefix: "/api/douyin/cli",
+      file: "api/douyin/cli.js",
+      exact: true,
+    },
+    {
       prefix: "/api/wechat/resolve",
       file: "api/wechat/resolve.js",
     },
@@ -100,6 +105,7 @@ function serveStatic(req, res) {
 }
 
 http.createServer((req, res) => {
+  if (req.url.startsWith("/douyin/")) res.setHeader("X-Frame-Options", "DENY");
   if (routeApi(req, res)) {
     return;
   }
@@ -112,5 +118,6 @@ http.createServer((req, res) => {
   serveStatic(req, res);
 }).listen(port, host, () => {
   console.log(`Video resolver preview: http://${host}:${port}/video/`);
+  console.log(`Douyin Studio: http://${host}:${port}/douyin/`);
   console.log("Use Ctrl+C to stop the server.");
 });

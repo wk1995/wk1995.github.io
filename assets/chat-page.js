@@ -3455,4 +3455,12 @@
   bind();
   renderAll();
   syncBusy();
+
+  const douyinDraft = sessionStorage.getItem("wk-douyin-draft");
+  if (douyinDraft) {
+    sessionStorage.removeItem("wk-douyin-draft");
+    if (activeConversation()?.messages.length) createConversation();
+    setDraft(douyinDraft);
+    setStatus("", "statusDraft");
+  }
 })();
