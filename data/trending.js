@@ -1,23 +1,23 @@
 window.__TRENDING_DATA__ = {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-19T06:06:20.839985+00:00",
+  "generated_at": "2026-12-20T06:10:36.909455+00:00",
   "items": [
     {
       "rank": 1,
-      "repo": "mattpocock/skills",
-      "owner": "mattpocock",
-      "name": "skills",
-      "url": "https://github.com/mattpocock/skills",
-      "description": "Skills for Real Engineers. Straight from my .agents directory.",
+      "repo": "google/GNM",
+      "owner": "google",
+      "name": "GNM",
+      "url": "https://github.com/google/GNM",
+      "description": "An open ecosystem of parametric human models and perception stacks, starting with GNM Head.",
       "descriptions": {
-        "zh": "真正工程师的技能。直接来自我的 .agents 目录。",
-        "en": "Skills for Real Engineers. Straight from my .agents directory."
+        "zh": "从 GNM Head 开始，参数化人体模型和感知堆栈的开放生态系统。",
+        "en": "An open ecosystem of parametric human models and perception stacks, starting with GNM Head."
       },
-      "language": "Shell",
-      "stars_total": 352262,
-      "forks_total": 29871,
-      "stars_today": 1243
+      "language": "Python",
+      "stars_total": 3202,
+      "forks_total": 299,
+      "stars_today": 351
     },
     {
       "rank": 2,
@@ -31,57 +31,57 @@ window.__TRENDING_DATA__ = {
         "en": "Cinematic launch films and motion design from code, directed by your coding agent."
       },
       "language": "TypeScript",
-      "stars_total": 4271,
-      "forks_total": 287,
-      "stars_today": 677
+      "stars_total": 5606,
+      "forks_total": 364,
+      "stars_today": 1319
     },
     {
       "rank": 3,
-      "repo": "openai/plugins",
-      "owner": "openai",
-      "name": "plugins",
-      "url": "https://github.com/openai/plugins",
-      "description": "OpenAI Plugins",
+      "repo": "sickn33/agentic-awesome-skills",
+      "owner": "sickn33",
+      "name": "agentic-awesome-skills",
+      "url": "https://github.com/sickn33/agentic-awesome-skills",
+      "description": "3,823+ reusable AI agent skills for Claude Code, Codex, Cursor and Gemini CLI. AAS Core adds local catalog discovery, agent-owned selection and plan preview. CLI, MCP and plugins.",
       "descriptions": {
-        "zh": "OpenAI 插件",
-        "en": "OpenAI Plugins"
+        "zh": "超过 3,823 个可重复使用的 AI 代理技能，适用于 Claude Code、Codex、Cursor 和 Gemini CLI。 AAS Core 添加了本地目录发现、代理拥有的选择和计划预览。 CLI、MCP 和插件。",
+        "en": "3,823+ reusable AI agent skills for Claude Code, Codex, Cursor and Gemini CLI. AAS Core adds local catalog discovery, agent-owned selection and plan preview. CLI, MCP and plugins."
       },
-      "language": "JavaScript",
-      "stars_total": 12086,
-      "forks_total": 1417,
-      "stars_today": 1136
+      "language": "Python",
+      "stars_total": 52280,
+      "forks_total": 7601,
+      "stars_today": 91
     },
     {
       "rank": 4,
-      "repo": "php/php-src",
-      "owner": "php",
-      "name": "php-src",
-      "url": "https://github.com/php/php-src",
-      "description": "The PHP Interpreter",
+      "repo": "HiveForensics-AI/knolo-core",
+      "owner": "HiveForensics-AI",
+      "name": "knolo-core",
+      "url": "https://github.com/HiveForensics-AI/knolo-core",
+      "description": "The open framework AI agents use to share knowledge with one another. Pack knowledge into a portable, verifiable Knowledge Image, pin it by digest, mount it locally over MCP, and prove what was used. Local-first, deterministic, no vector DB required.",
       "descriptions": {
-        "zh": "PHP 解释器",
-        "en": "The PHP Interpreter"
+        "zh": "人工智能代理用来相互分享知识的开放框架。将知识打包到可移植、可验证的知识图像中，通过摘要固定它，通过 MCP 将其安装在本地，并证明使用了什么。本地优先、确定性、无需矢量数据库。",
+        "en": "The open framework AI agents use to share knowledge with one another. Pack knowledge into a portable, verifiable Knowledge Image, pin it by digest, mount it locally over MCP, and prove what was used. Local-first, deterministic, no vector DB required."
       },
-      "language": "C",
-      "stars_total": 42005,
-      "forks_total": 8566,
-      "stars_today": 24
+      "language": "JavaScript",
+      "stars_total": 527,
+      "forks_total": 282,
+      "stars_today": 21
     },
     {
       "rank": 5,
-      "repo": "google-gemini/gemini-skills",
-      "owner": "google-gemini",
-      "name": "gemini-skills",
-      "url": "https://github.com/google-gemini/gemini-skills",
-      "description": "Skills for the Gemini API, SDK and model/agent interactions",
+      "repo": "mattpocock/skills",
+      "owner": "mattpocock",
+      "name": "skills",
+      "url": "https://github.com/mattpocock/skills",
+      "description": "Skills for Real Engineers. Straight from my .agents directory.",
       "descriptions": {
-        "zh": "Gemini API、SDK 和模型/代理交互的技能",
-        "en": "Skills for the Gemini API, SDK and model/agent interactions"
+        "zh": "真正工程师的技能。直接来自我的 .agents 目录。",
+        "en": "Skills for Real Engineers. Straight from my .agents directory."
       },
-      "language": "Python",
-      "stars_total": 6668,
-      "forks_total": 684,
-      "stars_today": 718
+      "language": "Shell",
+      "stars_total": 353227,
+      "forks_total": 29940,
+      "stars_today": 1170
     },
     {
       "rank": 6,
@@ -95,9 +95,9 @@ window.__TRENDING_DATA__ = {
         "en": "openpilot is an operating system for robotics. Currently, it upgrades the driver assistance system on 300+ supported cars."
       },
       "language": "Python",
-      "stars_total": 65903,
-      "forks_total": 11623,
-      "stars_today": 719
+      "stars_total": 66266,
+      "forks_total": 11643,
+      "stars_today": 382
     }
   ]
 }
