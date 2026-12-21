@@ -192,3 +192,52 @@ test("workspace survives restart while session directories are discarded", async
   assert.notEqual(store.environment(id).DOUYIN_OPEN_CLI_AUTH_DIR, dir);
   store.close();
 });
+
+test("Douyin CLI v1.0.12 lists join sparse details to ordered IDs and preserve images through SQLite", t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "wk-cover-"));
+  const store = createStore(root);
+  t.after(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
+  const id = "7611111111111111111";
+  const cover = "https://p3-sign.douyinpic.com/cover.jpeg?x=1";
+  const details = {
+    ItemInfo: {
+      BaseInfo: { Id: id, OpenUserId: "creator", ItemTitle: "City", Desc: "City tour", CreateTime: 1700000000 },
+      VideoInfo: { Cover: { UrlList: [cover, cover] } },
+      ShareInfo: { Url: "https://www.iesdouyin.com/share/slides/" + id + "/" },
+      StatisticsInfo: { DiggCountI64: 0, CommentCountI64: "12", ShareCountI64: 8, CollectCount: 15 },
+    },
+    RelatedUserInfo: {
+      other: { BaseInfo: { OpenId: "other", Nickname: "Other" } },
+      creator: { BaseInfo: { OpenId: "creator", Nickname: "Creator" } },
+    },
+  };
+  for (const field of ["AwemeList", "Items"]) {
+    const page = data.page({ err_no: 0, data: {
+      ItemIds: ["99", id, "100"], [field]: [details], Cursor: 1700000000000000, HasMore: true,
+    } });
+    assert.deepEqual(page.rows.map(row => row.id), ["99", id, "100"]);
+    assert.equal(page.next, "1700000000000000");
+    const item = page.rows[1];
+    assert.equal(item.kind, "note");
+    assert.equal(item.title, "City");
+    assert.equal(item.author, "Creator");
+    assert.deepEqual(item.covers, [cover]);
+    assert.deepEqual([item.likes, item.comments, item.shares, item.saves, item.views], [0, 12, 8, 15, null]);
+    assert.deepEqual(data.merge([item], data.page([id]).rows), [item]);
+    const revision = store.load("default").revision;
+    store.save("default", { videos: page.rows, favorites: page.rows, revision, draft: "", videoId: "" });
+    assert.deepEqual(store.load("default").workspace.favorites[1], item);
+  }
+  assert.equal(data.page({ ItemIds: [id], AwemeList: [] }).rows[0].id, id);
+  assert.deepEqual(data.page({ Items: [], ItemIds: [] }).rows, []);
+  assert.equal(data.page({ err_no: 110, data: { Items: [] } }), null);
+});
+
+test("cover fallbacks only use trusted HTTPS URLs", () => {
+  const valid = "https://p1.douyinpic.com/image.jpeg";
+  const item = { id: "10", images: [{ url_list: ["javascript:alert(0)", "https://douyinpic.com.invalid/a", valid] }] };
+  const row = data.page([item]).rows[0];
+  assert.equal(row.kind, "note");
+  assert.deepEqual(row.covers, [valid]);
+  assert.equal(data.page([{ ...row, covers: ["http://localhost/a", "file:///a"] }]).rows[0].covers.length, 0);
+});

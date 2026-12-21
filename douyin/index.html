@@ -58,14 +58,15 @@
           <div id="profiles" hidden>
             <label for="profile" class="sr-only" data-en="Selected profile">当前账号</label>
             <select id="profile"></select>
-            <div class="bar">
+            <div class="bar" id="profile-actions">
               <button id="add-profile" data-en="+ Add account">＋ 添加账号</button>
               <button id="edit-profile" data-en="Manage">管理</button>
             </div>
           </div>
           <p id="mode"></p>
+          <button id="account-more" aria-expanded="false" aria-controls="profile-actions expiry account-actions" data-en="Account">账号操作</button>
           <p id="expiry"></p>
-          <div class="bar">
+          <div class="bar" id="account-actions">
             <button id="login" class="primary" data-cli data-en="Scan to sign in">扫码登录</button>
             <button id="reauth" data-cli data-en="Reauthorize" hidden>重新授权</button>
             <button id="logout" data-cli data-en="Sign out" hidden>退出登录</button>
@@ -92,38 +93,52 @@
         </div>
         <p id="hint" role="status"></p>
         <section id="library">
-          <div class="row">
-            <h2 id="library-title"></h2>
+          <div class="row library-heading">
+            <h2><span id="library-title"></span> <span id="list-count"></span></h2>
+            <div class="bar">
+              <button id="options" aria-expanded="false" aria-controls="options-panel">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h10m4 0h4M3 17h4m4 0h10M13 4v6M7 14v6"/></svg>
+                <span data-en="Filters &amp; data">筛选与管理</span>
+              </button>
+              <button class="primary" data-cli id="run" form="query" type="submit" data-en="Refresh">刷新列表</button>
+            </div>
+          </div>
+          <div id="options-panel" hidden>
+            <form id="query" class="bar">
+              <label><span data-en="From">开始日期</span><input type="date" id="from" min="1970-01-02" max="9999-12-31"></label>
+              <label><span data-en="Through">结束日期</span><input type="date" id="to" min="1970-01-02" max="9999-12-31"></label>
+              <label><span data-en="Page size">每页条数</span>
+                <select id="count"><option>5</option><option>10</option><option selected>12</option><option>20</option><option>30</option></select>
+              </label>
+              <button data-cli type="submit" data-en="Apply">应用筛选</button>
+            </form>
             <div class="bar">
               <button id="import" data-en="Import JSON">导入 JSON</button>
               <input type="file" hidden id="file" accept=".json,application/json">
               <button id="json" data-en="Export JSON">导出 JSON</button>
               <button id="csv" data-en="Export CSV">导出 CSV</button>
+              <button id="sync" data-cli data-en="Sync latest">同步最新</button>
+              <button id="clear" data-en="Clear list">清空列表</button>
             </div>
           </div>
-          <form id="query" class="bar">
-            <label><span data-en="From">开始日期</span><input type="date" id="from" min="1970-01-02" max="9999-12-31"></label>
-            <label><span data-en="Through">结束日期</span><input type="date" id="to" min="1970-01-02" max="9999-12-31"></label>
-            <label><span data-en="Page size">每页条数</span>
-              <select id="count"><option>5</option><option selected>10</option><option>20</option><option>30</option></select>
-            </label>
-            <button class="primary" data-cli id="run" data-en="Load list">加载列表</button>
-          </form>
           <div class="bar" id="filters" hidden>
-            <label class="grow"><span data-en="Search title, author or ID">搜索标题、作者或 ID</span><input type="search" id="search"></label>
-            <label id="category-filter"><span data-en="Category">收藏分类</span><select id="category"></select></label>
-            <button id="sync" data-cli data-en="Sync latest">同步最新</button>
-            <button id="clear" data-en="Clear list">清空列表</button>
+            <label class="grow">
+              <span class="sr-only" data-en="Search title, author or ID">搜索标题、作者或 ID</span>
+              <input type="search" id="search" placeholder="搜索标题、作者或 ID">
+            </label>
+            <label id="category-filter"><span class="sr-only" data-en="Category">收藏分类</span><select id="category"></select></label>
           </div>
+          <div id="loading" class="media-grid" hidden aria-hidden="true"></div>
           <div class="empty" id="empty">
             <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <rect x="14" y="7" width="36" height="50" rx="7"/>
               <path d="M8 15v34M56 15v34M27 23l13 9-13 9Z" stroke-linejoin="round"/>
             </svg>
             <h3 id="empty-title"></h3><p id="empty-detail"></p>
+            <button id="empty-action" hidden>重新加载</button>
           </div>
-          <div id="rows"></div>
-          <div class="row"><span id="total"></span><button id="more" data-cli data-en="Load more" hidden>加载更多</button></div>
+          <div id="rows" class="media-grid"></div>
+          <div class="row"><span id="total" role="status"></span><button id="more" data-cli data-en="Load more" hidden>加载更多</button></div>
           <p class="note" id="offline-note" data-en="Lists and categories stay in this tab. Export JSON before closing to keep a backup.">列表和分类仅保留在当前页面，关闭前可导出 JSON 备份。</p>
         </section>
 

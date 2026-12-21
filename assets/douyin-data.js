@@ -28,26 +28,60 @@ const DouyinData = (() => {
     return Number.isNaN(result.getTime()) ? null : result;
   }
 
+  function coverUrls(...sources) {
+    const urls = new Set();
+    for (const source of sources) {
+      if (!source) continue;
+      const list = typeof source === "string" || Array.isArray(source)
+        ? source : lookup(source)("urlList", "url");
+      for (const value of Array.isArray(list) ? list : [list]) {
+        if (typeof value !== "string") continue;
+        try {
+          const url = new URL(value);
+          // Imported JSON should not cause requests to arbitrary hosts on the local network.
+          if (url.protocol === "https:" && !url.username && !url.password && !url.port
+            && /(^|\.)(douyinpic|douyincdn|douyin|iesdouyin|byteimg|pstatp)\.com$/i.test(url.hostname)) {
+            urls.add(url.href);
+          }
+        } catch { /* A cover URI without a full URL is not a usable image. */ }
+        if (urls.size === 3) return [...urls];
+      }
+    }
+    return [...urls];
+  }
+
   function record(raw) {
     if (typeof raw === "string" || typeof raw === "number") raw = { id: raw };
     const outer = lookup(raw);
-    const item = outer("awemeInfo", "videoInfo", "itemInfo", "item", "aweme", "videoDetail") || raw;
-    const inner = lookup(item);
-    const get = (...keys) => inner(...keys) ?? outer(...keys);
+    const item = lookup(outer("itemInfo", "awemeInfo", "item", "aweme", "videoDetail") || raw);
+    const base = lookup(item("baseInfo"));
+    const video = lookup(item("videoInfo", "video"));
+    const get = (...keys) => base(...keys) ?? item(...keys) ?? outer(...keys) ?? video(...keys);
     const id = String(get("itemId", "videoId", "awemeId", "id") ?? "");
     if (!/^[1-9]\d{0,18}$/.test(id)) return null;
-    const author = get("author", "authorName", "nickname", "authorInfo");
+
+    // RelatedUserInfo may also contain mentioned users. Match the post owner explicitly.
+    const owner = get("openUserId");
+    const related = Object.values(outer("relatedUserInfo") || {}).map(user => lookup(user)("baseInfo"));
+    const author = get("author", "authorName", "nickname", "authorInfo")
+      ?? related.find(user => owner && lookup(user)("openId") === owner);
+    const images = get("images");
+    const share = lookup(get("shareInfo"))("url") || "";
+    const photo = get("kind") === "note" || /\/share\/(note|slides)\//.test(share) || !!images?.length;
     const result = {
       id,
-      title: String(get("title", "desc", "description", "itemTitle", "videoTitle") || ""),
+      title: String(get("title", "itemTitle", "desc", "caption", "description", "videoTitle") || ""),
       author: typeof author === "string" ? author : String(lookup(author)("nickname", "name") || ""),
       published: date(get("published", "createTime", "publishTime"))?.toISOString() || "",
       category: String(outer("category") || "").slice(0, 48),
       text: String(get("highQualityText", "text") || ""),
+      kind: photo ? "note" : "video",
+      covers: coverUrls(get("covers", "coverUrl"), video("cover", "originCover"), get("cover"), images?.[0]),
     };
     const stats = lookup(get("statistics", "stats", "stat", "statisticsInfo", "itemStats"));
     for (const metric of metrics) {
-      const value = stats(...aliases[metric]) ?? get(...aliases[metric]);
+      const names = aliases[metric];
+      const value = stats(...names, ...names.map(name => name + "I64")) ?? get(...names);
       result[metric] = /^\d+$/.test(value) ? Number(value) : null;
     }
     return result;
@@ -57,16 +91,23 @@ const DouyinData = (() => {
     let cursor, more;
     for (let depth = 0; depth < 5 && data; depth++) {
       const get = lookup(data);
+      if (Number(get("errNo"))) return null;
       cursor = get("cursor", "nextCursor", "maxCursor") ?? cursor;
       more = get("hasMore", "hasNext") ?? more;
+      const ids = get("itemIds", "itemIdList", "videoIds", "awemeIds", "videoIdList");
       const list = Array.isArray(data) ? data : get("items", "itemList", "videos", "videoList", "awemeList",
-        "collectList", "favorites", "list", "itemIds", "itemIdList", "videoIds", "awemeIds", "publishList",
-        "videoInfoList", "itemInfoList", "videoItemList", "collectVideoList", "videoIdList", "records");
-      if (Array.isArray(list)) {
-        const rows = list.map(record).filter(Boolean);
-        if (list.length && !rows.length) return null;
+        "collectList", "favorites", "list", "publishList", "videoInfoList", "itemInfoList", "videoItemList",
+        "collectVideoList", "records");
+      if (Array.isArray(list) || Array.isArray(ids)) {
+        const entries = Array.isArray(list) ? list : [];
+        const details = entries.map(record).filter(Boolean);
+        // The CLI returns a full ordered ID list and sometimes only a subset of details.
+        const ordered = Array.isArray(ids) ? ids.map(record).filter(Boolean) : [];
+        const byId = new Map([...ordered, ...details].map(row => [row.id, row]));
+        const rows = [...byId.values()];
+        if ((entries.length || ids?.length) && !rows.length) return null;
         const next = ![0, "0", false, "false"].includes(more) && /^[1-9]\d{0,18}$/.test(cursor) ? String(cursor) : "";
-        return { rows, next, skipped: list.length - rows.length };
+        return { rows, next, skipped: entries.length - details.length };
       }
       data = get("data", "result", "response");
     }
@@ -87,7 +128,15 @@ const DouyinData = (() => {
     const map = new Map(existing.map(item => [item.id, item]));
     for (const item of incoming) {
       const prior = map.get(item.id);
-      map.set(item.id, { ...item, category: prior?.category || item.category, text: item.text || prior?.text || "" });
+      if (prior && !item.title && !item.author && !item.published && !item.covers?.length &&
+          metrics.every(key => item[key] == null)) {
+        map.set(item.id, { ...prior, text: item.text || prior.text, category: prior.category || item.category });
+        continue;
+      }
+      map.set(item.id, {
+        ...item, category: prior?.category || item.category, text: item.text || prior?.text || "",
+        covers: item.covers?.length ? item.covers : prior?.covers || [],
+      });
     }
     if (append) return [...map.values()];
     return [...new Set([...incoming.map(row => row.id), ...map.keys()])].map(id => map.get(id));

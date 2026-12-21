@@ -4,7 +4,7 @@
   const t = (zh, en) => WKSite.getLanguage() === "zh" ? zh : en;
   const local = location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const data = DouyinData;
-  const blank = () => ({ rows: [], next: "", loaded: false, raw: "", from: "", to: "", search: "", category: "" });
+  const blank = () => ({ rows: [], next: "", loaded: false, requested: false, loading: false, error: "", raw: "", from: "", to: "", search: "", category: "" });
   const lists = { videos: blank(), favorites: blank() };
   let tab = "videos";
   let version = "";
@@ -266,7 +266,7 @@
     busy = value;
     document.querySelector(".console").setAttribute("aria-busy", String(value));
     all("[data-cli]").forEach(button => { button.disabled = value || !version; });
-    all("#query input, #query select, #video-id, #import, #file, #clear, #refresh, #share, #resolve-button, #configure, [data-goto], #draft, #profile, #add-profile, #edit-profile, #save-profile, #remove-profile, #refresh-compare, #reload, #rows button, #erase").forEach(el => {
+    all("#query input, #query select, #video-id, #import, #file, #clear, #refresh, #share, #resolve-button, #configure, [data-goto], #draft, #profile, #add-profile, #edit-profile, #save-profile, #remove-profile, #refresh-compare, #reload, #rows button, #erase, #empty-action").forEach(el => {
       el.disabled = value;
     });
   }
@@ -299,6 +299,7 @@
     $("mode").textContent = !connected ? t("离线模式", "Offline mode") : !version ? t("未安装 CLI", "CLI not found")
       : signedIn ? t("已登录", "Signed in") : account ? t("需要授权", "Sign-in required") : t("待检查", "Not checked");
     $("mode").classList.toggle("accent", !!signedIn);
+    $("account").classList.toggle("compact", !!signedIn && profilesEnabled());
     const expires = data.date(account?.expiresAt);
     $("expiry").textContent = expires && signedIn ? t("到期 ", "Expires ") + expires.toLocaleString(document.documentElement.lang) : "";
     $("login").hidden = !version || !!signedIn || !!account?.mismatch;
@@ -324,7 +325,9 @@
       if (available.profiles?.length) {
         const preferred = sessionStorage.getItem("wk-douyin-profile");
         const id = available.profiles.find(row => row.id === preferred)?.id || "default";
-        return switchProfile(id, available.profiles);
+        await switchProfile(id, available.profiles);
+        if (version && currentProfile()) await manage("status");
+        return;
       }
       hint(problem(available.error));
     } else {
@@ -368,7 +371,8 @@
       }
       accountView();
       render();
-      hint(action === "logout" ? t("已退出登录。", "Signed out.") : $("mode").textContent);
+      hint(action === "logout" ? t("已退出登录。", "Signed out.") : "");
+      if (action === "status" && result.loggedIn) await loadCurrentTab();
     }
   }
 
@@ -398,7 +402,9 @@
       account = result;
       accountView();
       render();
-      return hint(t("已登录。", "Signed in."));
+      hint(t("已登录。", "Signed in."));
+      for (const state of Object.values(lists)) state.requested = false;
+      return loadCurrentTab();
     }
     if (result.error || (!result.image && $("qr").hidden)) {
       closeCode();
@@ -456,20 +462,85 @@
     return { views: t("播放", "Views"), likes: t("点赞", "Likes"), comments: t("评论", "Comments"), saves: t("收藏", "Saves"), shares: t("分享", "Shares") };
   }
 
-  function makeRow(item, key) {
-    const article = node("article");
-    const body = node("div", null, "grow");
-    const link = node("a", item.title || item.id);
-    link.href = "https://www.douyin.com/video/" + item.id;
+  const iconPaths = {
+    like: "M12 21 3.5 12.6C-2.1 6.7 5.7-1 12 5.4 18.3-1 26.1 6.7 20.5 12.6Z",
+    note: "M8 4h12v12H8z M4 8v12h12 M9 14l4-4 3 3 2-2 2 2",
+    play: "M7 4l13 8-13 8z",
+    text: "M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3",
+    folder: "M3 6h7l2 2h9v12H3z",
+  };
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    const path = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", iconPaths[name]);
+    svg.append(path);
+    return svg;
+  }
+
+  function makeCard(item, key) {
+    const article = node("article", null, "media-card");
+    const photo = item.kind === "note";
+    const link = node("a", null, "media-link");
+    link.href = "https://www.douyin.com/" + (photo ? "note/" : "video/") + item.id;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    const details = [item.author, data.date(item.published)?.toLocaleDateString(), item.title ? item.id : ""].filter(Boolean);
-    body.append(link, node("p", details.join(" · ")));
-    const metrics = Object.entries(metricNames()).filter(([name]) => item[name] != null);
-    if (metrics.length) body.append(node("p", metrics.map(([name, label]) => label + " " + item[name].toLocaleString()).join("  ·  ")));
-    const actions = node("div", null, "bar");
+    const title = item.title || t("作品 ", "Post ") + item.id;
+    link.title = title + "\nID " + item.id;
+
+    const cover = node("div", null, "cover");
+    const fallback = node("div", null, "poster");
+    fallback.setAttribute("aria-hidden", "true");
+    fallback.append(icon(photo ? "note" : "play"), node("span", item.title || t("仅返回作品 ID", "Only ID available")));
+    cover.append(fallback);
+    if (item.covers?.length) {
+      const image = node("img");
+      image.alt = "";
+      image.width = 360;
+      image.height = 480;
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.referrerPolicy = "no-referrer";
+      let index = 0;
+      image.onerror = () => {
+        if (++index < item.covers.length) image.src = item.covers[index];
+        else image.remove();
+      };
+      image.onload = () => { fallback.hidden = true; };
+      image.src = item.covers[0];
+      cover.append(image);
+    }
+    if (photo) {
+      const badge = node("span", null, "photo-badge");
+      badge.append(icon("note"), t("图文", "Photos"));
+      cover.append(badge);
+    }
+    const overlay = node("span", null, "cover-stats");
+    for (const metric of ["views", "likes"]) {
+      if (item[metric] == null) continue;
+      const stat = node("span");
+      stat.setAttribute("aria-label", metricNames()[metric] + " " + item[metric]);
+      stat.append(icon(metric === "likes" ? "like" : "play"),
+        new Intl.NumberFormat(document.documentElement.lang, { notation: "compact", maximumFractionDigits: 1 }).format(item[metric]));
+      overlay.append(stat);
+    }
+    if (overlay.childElementCount) cover.append(overlay);
+    const hover = node("span", null, "open-media");
+    hover.setAttribute("aria-hidden", "true");
+    hover.append(icon(photo ? "note" : "play"));
+    cover.append(hover);
+    link.append(cover, node("h3", title));
+    const meta = node("div", null, "media-meta");
+    if (item.author) meta.append(node("span", "@" + item.author));
+    const date = data.date(item.published);
+    if (date) meta.append(node("time", date.toLocaleDateString(document.documentElement.lang)));
+    const actions = node("div", null, "media-actions");
     if (key === "favorites") {
-      const category = node("button", item.category || t("添加分类", "Categorize"));
+      const category = node("button");
+      category.append(icon("folder"), node("span", item.category || t("分类", "Tag")));
+      category.title = item.category || t("添加分类", "Categorize");
       category.addEventListener("click", () => {
         const value = prompt(t("输入分类，留空可移除。", "Enter category or leave blank to remove."), item.category);
         if (value === null) return;
@@ -480,57 +551,131 @@
       });
       actions.append(category);
     }
-    const edit = node("button", t("文稿", "Text"));
+    const edit = node("button");
+    edit.append(icon("text"), t("文稿", "Text"));
     edit.addEventListener("click", () => {
       if (!replaceDraft(item.text)) return;
       $("video-id").value = item.id;
       changed();
       navigate("editor");
     });
+    const detail = node("details", null, "media-details");
+    const summary = node("summary", t("详情", "Info"));
+    detail.append(summary, node("p", "ID " + item.id));
+    for (const [name, label] of Object.entries(metricNames())) {
+      if (item[name] != null) detail.append(node("p", label + " " + item[name].toLocaleString()));
+    }
     actions.append(edit);
-    article.append(body, actions);
+    article.append(link, meta, actions, detail);
     return article;
+  }
+
+  function emptyView(state) {
+    const hasFilter = !!(state.search || state.category);
+    const videos = tab === "videos";
+    let title, detail, action, label;
+    if (hasFilter && state.rows.length) {
+      title = t("没有匹配的作品", "No matches");
+      detail = t("换个关键词或清除筛选。", "Try another search or clear the filters.");
+      label = t("清除筛选", "Clear filters");
+      action = () => { state.search = state.category = ""; libraryView(); };
+    } else if (state.error) {
+      title = t("列表加载失败", "Could not load this list");
+      detail = state.error;
+      label = t("重新加载", "Retry");
+      action = () => run(() => loadList("load"));
+    } else if (state.loaded) {
+      title = videos ? t("暂无作品", "No posts") : t("暂无收藏", "No favorites");
+      detail = state.from || state.to ? t("所选日期范围内没有结果，可调整筛选条件。", "No results for those dates. Try another range.")
+        : t("抖音本次未返回可显示的内容。", "Douyin returned no items to display.");
+    } else if (!version) {
+      title = t("使用本地服务加载列表", "Connect the local CLI");
+      detail = t("配置本机 CLI，或从「筛选与管理」导入 JSON 备份。", "Set up the CLI or import JSON under Filters & data.");
+      label = t("本机配置", "Local setup");
+      action = () => navigate("settings");
+    } else if (!account?.loggedIn) {
+      title = videos ? t("登录后查看作品", "Sign in to view your posts") : t("登录后查看收藏", "Sign in to view favorites");
+      detail = account?.mismatch ? problem("identity") : t("用抖音扫码授权，列表会自动加载。", "Scan the code with Douyin to load your list.");
+      label = account?.mismatch ? t("重新授权", "Reauthorize") : t("扫码登录", "Sign in");
+      action = () => $(account?.mismatch ? "reauth" : "login").click();
+    } else {
+      title = t("列表已清空", "List cleared");
+      detail = t("刷新列表可重新获取。", "Refresh to fetch the list again.");
+    }
+    $("empty-title").textContent = title;
+    $("empty-detail").textContent = detail;
+    $("empty-action").hidden = !action;
+    $("empty-action").textContent = label || "";
+    $("empty-action").onclick = action || null;
   }
 
   function libraryView() {
     const state = lists[tab];
     const rows = filtered(state);
     $("library-title").textContent = tab === "videos" ? t("我的作品", "My videos") : t("我的收藏", "Favorites");
+    $("list-count").textContent = state.loaded ? rows.length : "";
+    $("search").placeholder = t("搜索标题、作者或 ID", "Search title, author or ID");
     for (const key of ["from", "to", "search"]) $(key).value = state[key];
     $("filters").hidden = !state.rows.length;
+    $("sync").hidden = $("clear").hidden = !state.rows.length;
     $("category-filter").hidden = tab !== "favorites";
     const categories = new Set(state.rows.map(row => row.category).filter(Boolean));
-    $("category").replaceChildren(new Option(t("全部", "All"), ""), ...Array.from(categories, name => new Option(name, name)));
+    $("category").replaceChildren(new Option(t("全部分类", "All categories"), ""), ...Array.from(categories, name => new Option(name, name)));
     $("category").value = state.category;
     $("json").disabled = $("csv").disabled = !rows.length;
     $("more").hidden = !state.next;
-    $("rows").replaceChildren(...rows.map(item => makeRow(item, tab)));
+    $("rows").replaceChildren(...rows.map(item => makeCard(item, tab)));
     $("total").textContent = state.loaded ? t(`显示 ${rows.length} / ${state.rows.length} 条`, `Showing ${rows.length} of ${state.rows.length}`) : "";
-    $("empty").hidden = rows.length > 0;
-    $("empty-title").textContent = state.loaded ? t("没有匹配的作品", "No matching videos")
-      : tab === "videos" ? t("浏览已发布的作品", "Browse your published videos") : t("整理收藏的作品", "Organize your favorites");
-    $("empty-detail").textContent = state.loaded ? t("试试其他日期范围或搜索条件。", "Try a different date range or search.")
-      : !version ? t("导入 JSON 备份，或配置本机 CLI 后加载列表。", "Import a JSON backup or configure the local CLI to load a list.")
-      : account?.loggedIn ? t("选择日期范围，点击加载列表。", "Select dates and load your list.")
-      : profileId === "default" ? t("扫码登录后加载列表。已在终端登录可直接加载。", "Sign in to load your list. Already signed in from the terminal? Load it directly.")
-      : t("使用该账号扫码授权，再加载列表。", "Sign in with this account before loading the list.");
+    $("empty").hidden = rows.length > 0 || state.loading;
+    $("loading").hidden = !state.loading || rows.length > 0;
+    if (!rows.length) emptyView(state);
     $("raw").hidden = !state.raw;
     $("output").textContent = state.raw;
   }
 
+  async function loadCurrentTab() {
+    const state = lists[tab];
+    if (!version || !state || !account?.loggedIn || state.requested) return;
+    // Keep local imports and older pages while refreshing covers on first visit.
+    await loadList(state.rows.length ? "sync" : "load");
+  }
+
   async function loadList(mode) {
+    const state = lists[tab];
+    state.requested = true;
+    state.loading = true;
+    state.error = "";
+    hint(tab === "videos" ? t("正在加载作品…", "Loading posts…") : t("正在加载收藏…", "Loading favorites…"));
+    if (!state.rows.length) libraryView();
+    try {
+      await queryList(mode);
+    } catch {
+      state.error = problem("offline");
+      hint(state.error);
+    } finally {
+      state.loading = false;
+      $("loading").hidden = true;
+      if (!state.rows.length) libraryView();
+    }
+  }
+
+  async function queryList(mode) {
     const key = tab;
     const state = lists[key];
     const query = params(key, mode === "more");
     if (!douyinArgs(key, query.value, query.min, query.max)) return hint(problem("invalid"));
     const result = await request(key, query);
-    if (result.error) return handleError(result.error);
+    if (result.error) {
+      if (!["login", "expired", "identity", "offline", "missing"].includes(result.error)) state.error = problem(result.error);
+      return handleError(result.error);
+    }
     const page = data.page(result.data);
     const preserveCursor = mode === "sync" && state.loaded && !!state.raw && state.rows.length > 0;
     state.raw = JSON.stringify(result.data, null, 2);
     if (!page) {
+      state.error = t("未识别列表格式，请展开本次 JSON 核对字段。", "Unrecognized list. Inspect the returned JSON below.");
       render();
-      return hint(t("未识别列表格式，请展开本次 JSON 核对字段。", "Unrecognized list. Inspect the returned JSON below."));
+      return hint(state.error);
     }
     const existing = mode === "load" ? [] : state.rows;
     const categories = new Map(state.rows.map(row => [row.id, row.category]));
@@ -560,6 +705,7 @@
       connected = error === "missing";
     }
     accountView();
+    if (lists[tab]) { lists[tab].requested = false; render(); }
     hint(problem(error));
   }
 
@@ -739,6 +885,7 @@
     $("raw").open = false;
     render();
     if (key === "compare") run(refreshComparison);
+    else if (lists[key] && !lists[key].requested && account?.loggedIn) run(loadCurrentTab);
   }
 
   function translate() {
@@ -761,6 +908,10 @@
     });
   }
   $("refresh").onclick = () => run(detect);
+  $("account-more").onclick = event => {
+    const button = event.currentTarget;
+    button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
+  };
   $("login").onclick = () => run(() => signIn("begin"));
   $("reauth").onclick = () => {
     if (confirm(t("为当前账号重新申请扫码授权？请使用原账号。", "Request fresh authorization? Scan with the same account."))) run(() => signIn("reauth"));
@@ -769,6 +920,11 @@
   $("close").onclick = () => $("auth").close();
   $("auth").addEventListener("close", closeCode);
   window.addEventListener("pagehide", () => $("auth").close());
+  $("loading").replaceChildren(...Array.from({ length: 4 }, () => node("div", null, "skeleton")));
+  $("options").onclick = () => {
+    $("options-panel").hidden = !$("options-panel").hidden;
+    $("options").setAttribute("aria-expanded", String(!$("options-panel").hidden));
+  };
   $("query").onsubmit = event => {
     event.preventDefault();
     run(() => loadList("load"));
@@ -790,7 +946,7 @@
   $("metric").onchange = renderAnalysis;
   $("clear").onclick = () => {
     if (confirm(t("清空当前列表和分类？", "Clear this list and its categories?"))) {
-      lists[tab] = blank();
+      lists[tab] = { ...blank(), requested: true };
       changed();
       render();
       hint();
