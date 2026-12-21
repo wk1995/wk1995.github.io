@@ -1,6 +1,6 @@
 const DouyinData = (() => {
   const metrics = ["views", "likes", "comments", "saves", "shares"];
-  const fields = ["id", "title", "author", "published", "category", ...metrics, "text"];
+  const fields = ["id", "title", "author", "published", "category", ...metrics, "text", "caption"];
   const aliases = {
     views: ["views", "playCount", "viewCount", "playNum"],
     likes: ["likes", "diggCount", "likeCount", "diggNum"],
@@ -68,9 +68,13 @@ const DouyinData = (() => {
     const images = get("images");
     const share = lookup(get("shareInfo"))("url") || "";
     const photo = get("kind") === "note" || /\/share\/(note|slides)\//.test(share) || !!images?.length;
+    // Desc usually contains both the short ItemTitle and the full post caption.
+    const description = String(get("desc", "description") || "").trim();
+    const caption = String(get("caption") || "").trim();
     const result = {
       id,
       title: String(get("title", "itemTitle", "desc", "caption", "description", "videoTitle") || ""),
+      caption: description.length >= caption.length ? description : caption,
       author: typeof author === "string" ? author : String(lookup(author)("nickname", "name") || ""),
       published: date(get("published", "createTime", "publishTime"))?.toISOString() || "",
       category: String(outer("category") || "").slice(0, 48),
@@ -117,8 +121,9 @@ const DouyinData = (() => {
   function transcript(data) {
     for (let depth = 0; depth < 5 && data; depth++) {
       const get = lookup(data);
+      if (Number(get("errNo"))) return "";
       const text = get("highQualityText", "text");
-      if (typeof text === "string") return text;
+      if (typeof text === "string" && text.trim()) return text.trim();
       data = get("data", "result", "response");
     }
     return "";
@@ -128,13 +133,14 @@ const DouyinData = (() => {
     const map = new Map(existing.map(item => [item.id, item]));
     for (const item of incoming) {
       const prior = map.get(item.id);
-      if (prior && !item.title && !item.author && !item.published && !item.covers?.length &&
+      if (prior && !item.title && !item.caption && !item.author && !item.published && !item.covers?.length &&
           metrics.every(key => item[key] == null)) {
         map.set(item.id, { ...prior, text: item.text || prior.text, category: prior.category || item.category });
         continue;
       }
       map.set(item.id, {
         ...item, category: prior?.category || item.category, text: item.text || prior?.text || "",
+        caption: item.caption || prior?.caption || "",
         covers: item.covers?.length ? item.covers : prior?.covers || [],
       });
     }

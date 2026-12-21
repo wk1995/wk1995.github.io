@@ -134,6 +134,23 @@ test("local HTTP handler validates requests and limits returned data", async t =
   assert.deepEqual(cli.mock.calls.at(-1).arguments[1], ["user", "favorites", "--count", "5", "--min-time", "1000000", "--max-time", "2000000"]);
 
   failure = { code: 1 };
+  for (const [err_no, err_msg, status, expected] of [
+    [28001007, "只能查自己的视频", 403, { error: "ownVideoOnly", apiCode: 28001007, apiMessage: "只能查自己的视频" }],
+    [28001007, "视频 ID 无效", 400, { error: "transcriptFailed", apiCode: 28001007, apiMessage: "视频 ID 无效" }],
+    [28001007, undefined, 400, { error: "transcriptFailed", apiCode: 28001007 }],
+    [28001008, "access_token过期", 502, { error: "transcriptFailed", apiCode: 28001008 }],
+    ["1234", "作品不可用", 502, { error: "transcriptFailed", apiCode: 1234, apiMessage: "作品不可用" }],
+    [1234, "access_token=private", 502, { error: "transcriptFailed", apiCode: 1234 }],
+  ]) {
+    cli.mock.mockImplementationOnce((file, args, options, callback) => {
+      assert.deepEqual(args, ["auth", "status"]);
+      callback(null, '{"ok":true,"data":{"logged_in":true}}');
+    });
+    stdout = JSON.stringify({ ok: false, data: { err_no, err_msg, log_id: "private" },
+      error: { code: "API_ERROR", message: "private", details: "private" } });
+    assert.deepEqual(await request("action=text&value=123", status), expected);
+    assert.deepEqual(cli.mock.calls.at(-1).arguments[1], ["video", "text", "--video-id", "123"]);
+  }
   stdout = '{"ok":false,"error":{"code":"AUTH_REQUIRED","details":"private"}}';
   assert.deepEqual(await request("action=favorites&value=10", 401), { error: "login" });
   stdout = "invalid";
@@ -170,6 +187,26 @@ test("refresh deduplicates and maintains local categories, CSV protects formula-
   assert.deepEqual(merged.map(item => item.id), ["1", "2", "3"]);
   assert.equal(merged[1].category, "tech");
   assert.match(data.csv(merged), /"'=1,""hello"""/);
+});
+
+test("post captions stay separate from spoken transcripts across refreshes", () => {
+  const caption = "正文\n第二段 #发布话题";
+  const transcript = "这是一段口播";
+  const item = data.page({ Items: [{ ItemInfo: { BaseInfo: {
+    Id: "123", ItemTitle: "短标题", Caption: caption, Desc: "短标题\n" + caption,
+  } } }] }).rows[0];
+  assert.equal(item.title, "短标题");
+  assert.equal(item.caption, "短标题\n" + caption);
+  assert.equal(item.text, "");
+  assert.equal(data.page([{ id: "1", desc: "短", caption }]).rows[0].caption, caption);
+  const reply = { err_no: 0, data: { high_quality_text: transcript } };
+  assert.equal(data.transcript(reply), transcript);
+  assert.equal(data.transcript({ ...reply, err_no: 28001007 }), "");
+  assert.equal(data.transcript({ data: { high_quality_text: "  " } }), "");
+  const updated = data.merge([{ ...item, text: transcript }], [item])[0];
+  assert.equal(updated.text, transcript);
+  assert.equal(updated.caption, item.caption);
+  assert.deepEqual(data.page([updated]).rows[0], updated);
 });
 
 test("workspace survives restart while session directories are discarded", async t => {
@@ -220,6 +257,7 @@ test("Douyin CLI v1.0.12 lists join sparse details to ordered IDs and preserve i
     const item = page.rows[1];
     assert.equal(item.kind, "note");
     assert.equal(item.title, "City");
+    assert.equal(item.caption, "City tour");
     assert.equal(item.author, "Creator");
     assert.deepEqual(item.covers, [cover]);
     assert.deepEqual([item.likes, item.comments, item.shares, item.saves, item.views], [0, 12, 8, 15, null]);

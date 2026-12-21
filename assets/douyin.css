@@ -110,6 +110,25 @@ main p { margin-top: 7px; font-size: .91rem; }
 .bar { display: flex; gap: 8px; align-items: center; }
 section > .bar, form .bar, #query { margin: 18px 0; }
 #query, #filters, #text-form { align-items: flex-end; gap: 12px; }
+#text-form { margin-bottom: 8px; }
+#text-form label { grid-template-columns: minmax(0, 1fr); }
+#text-form #post-select { width: 100%; text-overflow: ellipsis; }
+#text-sources { margin: 0; }
+#text-sources button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#text-help { margin-bottom: 16px; }
+#text-error:empty { display: none; }
+#text-error {
+  margin: 12px 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--signal);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--signal) 8%, var(--card-bg));
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+#text-error strong { display: block; color: var(--signal); margin-bottom: 3px; }
+#text-error a { display: block; width: fit-content; margin-top: 6px; color: var(--fg-muted); font-size: .8rem; }
+#text-error a:hover { color: var(--accent); }
 #query, #filters { padding-block: 14px; border-block: 1px solid var(--border); }
 #query label:has(input) { flex: 1 1 155px; }
 main label { display: grid; gap: 6px; min-width: 0; color: var(--fg-muted); font-size: .85rem; }

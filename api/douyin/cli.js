@@ -82,6 +82,20 @@ function execute(action, args, env) {
           return resolve({ version: version[1] });
         }
         const result = JSON.parse(stdout, action === "status" ? undefined : readData);
+        const apiCode = Number(result?.data?.err_no);
+        if (action === "text" && Number.isSafeInteger(apiCode) && apiCode !== 0) {
+          // Only expose a short API reason. CLI diagnostics may include private request data.
+          const reason = result.data.err_msg;
+          const apiMessage = typeof reason === "string" && reason.length <= 160 &&
+            !/token|cookie|authorization|secret|credential|bearer|log_?id|https?:|[\r\n]|[\w-]{24,}/i.test(reason)
+            ? reason.trim() : undefined;
+          // 28001007 covers many invalid parameters. Only the endpoint's reason identifies ownership.
+          const ownerOnly = apiCode === 28001007 && /只能查(?:询)?(?:自己|本人)的(?:视频|作品)/.test(apiMessage || "");
+          throw Object.assign(new Error("Transcript unavailable"), {
+            publicError: ownerOnly ? "ownVideoOnly" : "transcriptFailed",
+            status: ownerOnly ? 403 : apiCode === 28001007 ? 400 : 502, apiCode, apiMessage,
+          });
+        }
         if (error || !result?.ok) {
           if (result?.error?.code === "AUTH_REQUIRED") fail("login", 401);
           if (/EXPIRED|CANCELLED/.test(result?.error?.code)) fail("expired", 409);
@@ -159,7 +173,7 @@ async function douyinCli(req, res, getStore = profiles) {
     });
   } catch (error) {
     const code = error.code === "ERR_UNKNOWN_BUILTIN_MODULE" ? "sqlite" : "storage";
-    send(error.status || 500, { error: error.publicError || code });
+    send(error.status || 500, { error: error.publicError || code, apiCode: error.apiCode, apiMessage: error.apiMessage });
   }
 }
 

@@ -174,9 +174,15 @@
         <section id="editor" hidden>
           <h2 data-en="Video text &amp; AI">文稿与 AI</h2>
           <form class="bar" id="text-form">
+            <label class="grow"><span data-en="Loaded posts and favorites">已加载的作品与收藏</span><select id="post-select"></select></label>
             <label class="grow"><span data-en="Numeric video ID">数字作品 ID</span><input required id="video-id" inputmode="numeric" pattern="[1-9][0-9]{0,18}" autocomplete="off"></label>
-            <button data-cli class="primary" data-en="Get transcript">获取文稿</button>
+            <div class="bar" id="text-sources">
+              <button type="button" id="use-caption" data-en="Post caption">作品文案</button>
+              <button type="submit" id="transcript" aria-describedby="text-help text-error" data-en="Get transcript">获取视频文稿</button>
+            </div>
           </form>
+          <p id="text-help" class="note"></p>
+          <div id="text-error" role="alert" aria-atomic="true"></div>
           <label><span data-en="Edit or paste text">编辑或粘贴文稿</span><textarea rows="9" id="draft"></textarea></label>
           <div class="bar">
             <button data-copy="draft" data-en="Copy">复制文稿</button>

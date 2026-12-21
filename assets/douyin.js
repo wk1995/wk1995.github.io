@@ -22,6 +22,8 @@
   let dirty = false;
   let saveTimer;
   let editing = false;
+  let draftFromPost = false;
+  let textFailure = null;
   const profilesEnabled = () => profiles.length > 0;
   const currentProfile = () => profiles.find(profile => profile.id === profileId);
 
@@ -215,7 +217,11 @@
   };
   $("refresh-compare").onclick = () => run(refreshComparison);
   $("group-filter").onchange = $("compare-metric").onchange = compareView;
-  $("draft").addEventListener("input", changed);
+  $("draft").addEventListener("input", () => {
+    draftFromPost = false;
+    editorControls();
+    changed();
+  });
   $("video-id").addEventListener("input", changed);
   window.addEventListener("beforeunload", event => {
     if (!dirty && !pendingSave) return;
@@ -254,6 +260,9 @@
       missing: t("未找到 CLI，请查看 CLI 管理中的安装指南。", "CLI not found. See the installation guide in CLI settings."),
       offline: t("请通过 CLI 管理中的本地服务打开此页。", "Start the local service from CLI settings and open its local page."),
       invalid: t("请检查日期范围或作品 ID。", "Check the date range or video ID."),
+      transcriptFailed: t("抖音未能提供文稿，请核对作品 ID 后重试。", "Douyin could not provide a transcript. Check the video ID and try again."),
+      emptyTranscript: t("抖音未返回口播文稿，可使用作品文案或手动粘贴。", "No transcript was returned. Use the caption or paste text."),
+      emptyCaption: t("列表未返回这条作品的文案，可手动粘贴。", "No caption was returned for this post. You can paste text manually."),
       login: t("请扫码登录后重试。", "Sign in with Douyin and try again."),
       expired: t("授权已失效，请重新扫码。", "Authorization expired. Request a new code."),
       qrFailed: t("未获取到二维码，请在终端登录。", "QR code unavailable. Sign in from your terminal."),
@@ -266,6 +275,7 @@
     busy = value;
     document.querySelector(".console").setAttribute("aria-busy", String(value));
     all("[data-cli]").forEach(button => { button.disabled = value || !version; });
+    if (tab === "editor") editorControls();
     all("#query input, #query select, #video-id, #import, #file, #clear, #refresh, #share, #resolve-button, #configure, [data-goto], #draft, #profile, #add-profile, #edit-profile, #save-profile, #remove-profile, #refresh-compare, #reload, #rows button, #erase, #empty-action").forEach(el => {
       el.disabled = value;
     });
@@ -340,6 +350,9 @@
   function clearPrivateData() {
     lists.videos = blank();
     lists.favorites = blank();
+    draftFromPost = false;
+    $("post-select").replaceChildren();
+    showTextError(null);
     for (const key of ["video-id", "draft", "share", "search", "from", "to"]) $(key).value = "";
     $("download").hidden = true;
     $("download").removeAttribute("href");
@@ -553,12 +566,7 @@
     }
     const edit = node("button");
     edit.append(icon("text"), t("文稿", "Text"));
-    edit.addEventListener("click", () => {
-      if (!replaceDraft(item.text)) return;
-      $("video-id").value = item.id;
-      changed();
-      navigate("editor");
-    });
+    edit.addEventListener("click", () => selectPost(item.id));
     const detail = node("details", null, "media-details");
     const summary = node("summary", t("详情", "Info"));
     detail.append(summary, node("p", "ID " + item.id));
@@ -677,9 +685,12 @@
       render();
       return hint(state.error);
     }
-    const existing = mode === "load" ? [] : state.rows;
-    const categories = new Map(state.rows.map(row => [row.id, row.category]));
-    for (const row of page.rows) row.category = categories.get(row.id) || row.category;
+    let existing = state.rows;
+    if (mode === "load") {
+      // Preserve captions, transcripts and categories for posts still on this page.
+      const ids = new Set(page.rows.map(row => row.id));
+      existing = existing.filter(row => ids.has(row.id));
+    }
     state.rows = data.merge(existing, page.rows, mode === "more");
     state.loaded = true;
     // A refresh reads only the newest page. Keep the previous end of the loaded range.
@@ -697,7 +708,7 @@
     hint(page.skipped ? t(`有 ${page.skipped} 条缺少有效 ID，详见 JSON。`, `${page.skipped} entries lack valid IDs. See JSON.`) : "");
   }
 
-  function handleError(error) {
+  function applyErrorState(error) {
     if (error === "identity") account = { loggedIn: false, mismatch: true };
     if (error === "login" || error === "expired") account = { loggedIn: false };
     if (error === "missing" || error === "offline") {
@@ -705,6 +716,10 @@
       connected = error === "missing";
     }
     accountView();
+  }
+
+  function handleError(error) {
+    applyErrorState(error);
     if (lists[tab]) { lists[tab].requested = false; render(); }
     hint(problem(error));
   }
@@ -795,27 +810,156 @@
     }
   }
 
-  function replaceDraft(text) {
-    if ($("draft").value.trim() && $("draft").value !== text &&
+  function postSources(id) {
+    const own = lists.videos.rows.find(row => row.id === id);
+    const favorite = lists.favorites.rows.find(row => row.id === id);
+    const caption = own?.caption || favorite?.caption || "";
+    return {
+      own: !!own, note: own?.kind === "note" || favorite?.kind === "note",
+      caption: caption || own?.title || favorite?.title || "",
+      titleOnly: !caption && !!(own?.title || favorite?.title),
+      text: own?.text || favorite?.text || "",
+    };
+  }
+
+  function editorView() {
+    const select = $("post-select");
+    select.replaceChildren(new Option(t("选择作品或输入 ID", "Select a post or enter an ID"), ""));
+    const seen = new Set();
+    for (const [key, label] of [["videos", t("我的作品", "My videos")], ["favorites", t("我的收藏", "Favorites")]]) {
+      const group = node("optgroup");
+      group.label = label;
+      for (const item of lists[key].rows) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        const title = [item.author, item.title].filter(Boolean).join(" · ").slice(0, 60);
+        group.append(new Option(title ? title + " · " + item.id : item.id, item.id));
+      }
+      if (group.childElementCount) select.append(group);
+    }
+    editorControls();
+    showTextError(textFailure);
+  }
+
+  // Douyin OpenAPI common status codes. A specific endpoint reason takes precedence.
+  function transcriptAdvice({ error, apiCode, apiMessage }) {
+    if (error === "ownVideoOnly") {
+      const post = postSources(params("editor").value);
+      const alternative = post.caption && !post.titleOnly
+        ? t("如果是他人的作品，可以使用「作品文案」或手动粘贴文稿。", "For another creator’s video, use the post caption or paste a transcript.")
+        : t("如果是他人的作品，可以手动粘贴文稿。", "For another creator’s video, paste a transcript manually.");
+      return [
+        t("当前账号只能获取自己发布的视频文稿", "You can only get transcripts for videos you posted"),
+        t("请切换到发布这条视频的账号后重试。", "Switch to the account that posted this video and try again. ") + alternative,
+      ];
+    }
+    if (apiCode === 28001007) {
+      return [apiMessage || t("抖音未接受本次查询参数", "Douyin rejected the request parameters"),
+        t("请核对数字作品 ID，或从「我的作品」重新选择视频。", "Check the numeric video ID or select a video from My videos.")];
+    }
+    const auth = {
+      28001008: t("当前账号的抖音授权已过期", "Your Douyin authorization has expired"),
+      28001012: t("当前账号尚未授权查询文稿", "This account has not granted transcript access"),
+      28001015: t("抖音授权与当前账号不匹配", "The authorization belongs to a different account"),
+    };
+    if (auth[apiCode]) return [auth[apiCode],
+      t("请确认当前账号，点击「重新授权」并扫码后重试。", "Check the selected account, choose Reauthorize and scan the code again.")];
+    const retry = {
+      28001005: t("抖音服务繁忙", "Douyin is busy"),
+      28001006: t("抖音接口连接失败", "Could not reach Douyin"),
+      28003018: t("文稿查询过于频繁", "Too many transcript requests"),
+    };
+    if (retry[apiCode]) return [retry[apiCode],
+      t("请稍后再点击「获取视频文稿」。", "Wait a moment before choosing Get transcript again.")];
+    if (error === "emptyCaption") return [t("暂无作品文案", "No caption available"), problem(error)];
+    if (error === "emptyTranscript") return [t("暂无视频文稿", "No transcript available"), problem(error)];
+    return [t("获取视频文稿失败", "Could not get transcript"), apiMessage || problem(error)];
+  }
+
+  function showTextError(failure) {
+    textFailure = failure;
+    const box = $("text-error");
+    $("text-help").hidden = !!failure;
+    if (!failure) return box.replaceChildren();
+    const [title, reason] = transcriptAdvice(failure);
+    box.replaceChildren(node("strong", title), node("span", reason));
+    if (failure.apiCode) {
+      const docs = node("a", t("抖音错误码 ", "Douyin error ") + failure.apiCode + " ↗");
+      docs.href = "https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/openapi/status-code";
+      docs.target = "_blank";
+      docs.rel = "noopener noreferrer";
+      box.append(docs);
+    }
+  }
+
+  function editorControls() {
+    const id = params("editor").value;
+    const post = postSources(id);
+    const draft = $("draft").value;
+    $("post-select").disabled = busy || $("post-select").options.length < 2;
+    $("post-select").value = id;
+    if ($("post-select").selectedIndex < 0) $("post-select").value = "";
+    $("use-caption").disabled = busy || !post.caption;
+    $("use-caption").textContent = post.titleOnly ? t("作品标题", "Post title") : t("作品文案", "Post caption");
+    $("use-caption").setAttribute("aria-pressed", String(!!draft && draft === post.caption));
+    $("transcript").disabled = busy || (!post.text && (!version || post.note));
+    $("transcript").textContent = post.text ? t("视频文稿", "Transcript") : t("获取视频文稿", "Get transcript");
+    $("transcript").setAttribute("aria-pressed", String(!!draft && draft === post.text));
+    $("text-help").textContent = post.note ? t("图文作品可使用发布文案。", "Photo posts use the published caption.")
+      : t("口播文稿仅限本人视频。收藏他人的作品可使用发布文案。", "Transcripts are only available for your own videos. For other creators’ posts, use the caption.");
+  }
+
+  function selectPost(id) {
+    const post = postSources(id);
+    const sameDraft = id === params("editor").value && !!$("draft").value.trim();
+    if (!sameDraft && !replaceDraft(post.text || post.caption, true)) {
+      editorControls();
+      return;
+    }
+    $("video-id").value = id;
+    showTextError(null);
+    navigate("editor");
+    if (!sameDraft && post.own && !post.note && !post.text && version && account?.loggedIn) {
+      run(fetchText);
+    } else if (!$("draft").value.trim()) {
+      showTextError({ error: "emptyCaption" });
+    }
+  }
+
+  function replaceDraft(text, fromPost = false) {
+    if ((!fromPost || !draftFromPost) && $("draft").value.trim() && $("draft").value !== text &&
         !confirm(t("替换正在编辑的文稿？", "Replace your current draft?"))) return false;
     $("draft").value = text;
+    draftFromPost = fromPost;
+    if (tab === "editor") editorControls();
     changed();
     return true;
   }
 
   async function fetchText() {
     const query = params("editor");
-    if (!douyinArgs("text", query.value)) return hint(problem("invalid"));
-    const result = await request("text", query);
-    if (result.error) return handleError(result.error);
+    hint();
+    showTextError(null);
+    if (!douyinArgs("text", query.value)) return showTextError({ error: "invalid" });
+    const post = postSources(query.value);
+    if (post.text) {
+      replaceDraft(post.text, true);
+      return hint();
+    }
+    hint(t("正在获取视频文稿…", "Getting transcript…"));
+    const result = await request("text", query).catch(() => ({ error: "offline" }));
+    hint();
     const text = data.transcript(result.data);
-    if (!text) return hint(t("该作品未返回可用文稿。", "No transcript returned for this video."));
+    if (result.error || !text) {
+      if (!$("draft").value && post.caption) replaceDraft(post.caption, true);
+      if (result.error) applyErrorState(result.error);
+      return showTextError(result.error ? result : { error: "emptyTranscript" });
+    }
     for (const state of Object.values(lists)) {
       const item = state.rows.find(row => row.id === query.value);
       if (item) item.text = text;
     }
-    replaceDraft(text);
-    changed();
+    if (!replaceDraft(text, true)) changed(); // Cache the transcript even if the user keeps their draft.
     hint();
   }
 
@@ -874,6 +1018,7 @@
     $("raw").hidden = true;
     if (lists[tab]) libraryView();
     if (tab === "analysis") renderAnalysis();
+    if (tab === "editor") editorView();
     if (tab === "compare") compareView();
     preview();
   }
@@ -956,7 +1101,23 @@
   $("import").onclick = () => $("file").click();
   $("json").onclick = () => save(tab + ".json", "application/json", JSON.stringify({ profile: profileId, library: tab, items: filtered(lists[tab]) }, null, 2));
   $("csv").onclick = () => save(tab + ".csv", "text/csv;charset=utf-8", data.csv(filtered(lists[tab])));
-  $("video-id").oninput = preview;
+  $("video-id").oninput = () => {
+    draftFromPost = false;
+    showTextError(null);
+    hint();
+    editorControls();
+    preview();
+  };
+  $("post-select").onchange = () => {
+    if ($("post-select").value) return selectPost($("post-select").value);
+    $("video-id").value = "";
+    $("video-id").dispatchEvent(new Event("input"));
+    $("video-id").focus();
+  };
+  $("use-caption").onclick = () => {
+    if (replaceDraft(postSources(params("editor").value).caption, true)) showTextError(null);
+    hint();
+  };
   $("text-form").onsubmit = event => { event.preventDefault(); run(fetchText); };
   $("chat").onclick = openChat;
   $("erase").onclick = () => replaceDraft("");
