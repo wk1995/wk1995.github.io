@@ -600,8 +600,12 @@
     }
   }
 
+  function getRemoteDouyinResolver() {
+    return window.WK_DOUYIN_RESOLVER || "";
+  }
+
   function getDouyinResolverEndpoint() {
-    return window.WK_DOUYIN_RESOLVER || "/api/douyin/resolve";
+    return getRemoteDouyinResolver() || "/api/douyin/resolve";
   }
 
   function isWechatArticleUrl(value) {
@@ -1557,6 +1561,17 @@
     }
   }
 
+  function showDouyinCandidate(payload) {
+    const candidateUrl = payload.proxy_url || payload.download_url;
+    discoveredVideos = [createCandidate(
+      candidateUrl,
+      payload.title || payload.video_id || getUrlFileName(candidateUrl),
+      payload.source || text("douyinSource")
+    )];
+    renderDiscoveredVideos();
+    setStatus(`${text("douyinResolved")}：${payload.video_id || ""}`, "success");
+  }
+
   async function resolveDouyinVideo(shareText) {
     const shareUrl = extractFirstHttpUrl(shareText);
     if (!shareUrl) {
@@ -1565,7 +1580,8 @@
       return;
     }
 
-    if (!(await ensureResolverEnvironment("douyin", shareText))) {
+    const hasRemoteResolver = Boolean(getRemoteDouyinResolver());
+    if (!hasRemoteResolver && !(await ensureResolverEnvironment("douyin", shareText))) {
       return;
     }
 
@@ -1599,13 +1615,7 @@
         throw new Error(text("douyinBlocked"));
       }
 
-      discoveredVideos = [createCandidate(
-        candidateUrl,
-        payload.title || payload.video_id || getUrlFileName(candidateUrl),
-        text("douyinSource")
-      )];
-      renderDiscoveredVideos();
-      setStatus(`${text("douyinResolved")}：${payload.video_id || ""}`, "success");
+      showDouyinCandidate(payload);
     } catch (error) {
       const message = error && error.message ? error.message : text("douyinUnavailable");
       setStatus(message, "error");
