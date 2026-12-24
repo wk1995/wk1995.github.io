@@ -1,103 +1,103 @@
 {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-24T07:20:48.722479+00:00",
+  "generated_at": "2026-12-24T15:41:29.398891+00:00",
   "items": [
     {
       "rank": 1,
-      "repo": "mlflow/mlflow",
-      "owner": "mlflow",
-      "name": "mlflow",
-      "url": "https://github.com/mlflow/mlflow",
-      "description": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data.",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "owner": "nextlevelbuilder",
+      "name": "ui-ux-pro-max-skill",
+      "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "description": "An AI skill that provides design intelligence for building professional UI/UX across multiple platforms.",
       "descriptions": {
-        "zh": "适用于代理、法学硕士和机器学习模型的开源人工智能工程平台。 MLflow 使各种规模的团队能够调试、评估、监控和优化生产质量的 AI 应用程序，同时控制成本并管理对模型和数据的访问。",
-        "en": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data."
+        "zh": "一种人工智能技能，为跨多个平台构建专业的 UI/UX 提供设计智能。",
+        "en": "An AI skill that provides design intelligence for building professional UI/UX across multiple platforms."
       },
       "language": "Python",
-      "stars_total": 29810,
-      "forks_total": 6813,
-      "stars_today": 14
+      "stars_total": 169462,
+      "forks_total": 17671,
+      "stars_today": 1267
     },
     {
       "rank": 2,
-      "repo": "pydantic/pydantic",
-      "owner": "pydantic",
-      "name": "pydantic",
-      "url": "https://github.com/pydantic/pydantic",
-      "description": "Data validation using Python type hints",
+      "repo": "google-gemini/demolab",
+      "owner": "google-gemini",
+      "name": "demolab",
+      "url": "https://github.com/google-gemini/demolab",
+      "description": "Skills, prompts, and scripts used to build and reproduce Gemini model demos",
       "descriptions": {
-        "zh": "使用 Python 类型提示进行数据验证",
-        "en": "Data validation using Python type hints"
+        "zh": "用于构建和重现 Gemini 模型演示的技能、提示和脚本",
+        "en": "Skills, prompts, and scripts used to build and reproduce Gemini model demos"
       },
-      "language": "Python",
-      "stars_total": 30308,
-      "forks_total": 3412,
-      "stars_today": 34
+      "language": "JavaScript",
+      "stars_total": 9116,
+      "forks_total": 579,
+      "stars_today": 550
     },
     {
       "rank": 3,
-      "repo": "apache/kafka",
-      "owner": "apache",
-      "name": "kafka",
-      "url": "https://github.com/apache/kafka",
-      "description": "Apache Kafka - A distributed event streaming platform",
+      "repo": "google/skills",
+      "owner": "google",
+      "name": "skills",
+      "url": "https://github.com/google/skills",
+      "description": "Agent Skills for Google products and technologies",
       "descriptions": {
-        "zh": "Apache Kafka - 分布式事件流平台",
-        "en": "Apache Kafka - A distributed event streaming platform"
+        "zh": "Google 产品和技术的代理技能",
+        "en": "Agent Skills for Google products and technologies"
       },
-      "language": "Java",
-      "stars_total": 34504,
-      "forks_total": 15793,
-      "stars_today": 17
+      "language": "Python",
+      "stars_total": 27285,
+      "forks_total": 2264,
+      "stars_today": 265
     },
     {
       "rank": 4,
-      "repo": "solidjs/solid",
-      "owner": "solidjs",
-      "name": "solid",
-      "url": "https://github.com/solidjs/solid",
-      "description": "A declarative, efficient, and flexible JavaScript library for building user interfaces.",
+      "repo": "NVIDIA/NOCA",
+      "owner": "NVIDIA",
+      "name": "NOCA",
+      "url": "https://github.com/NVIDIA/NOCA",
+      "description": "NVIDIA Open Computer Agent (NOCA): a computer-use agent and CLI for desktop, browser, and terminal workflows on isolated target machines.",
       "descriptions": {
-        "zh": "用于构建用户界面的声明式、高效且灵活的 JavaScript 库。",
-        "en": "A declarative, efficient, and flexible JavaScript library for building user interfaces."
+        "zh": "NVIDIA 开放计算机代理 (NOCA)：计算机使用代理和 CLI，用于隔离目标计算机上的桌面、浏览器和终端工作流程。",
+        "en": "NVIDIA Open Computer Agent (NOCA): a computer-use agent and CLI for desktop, browser, and terminal workflows on isolated target machines."
       },
-      "language": "TypeScript",
-      "stars_total": 37250,
-      "forks_total": 1265,
-      "stars_today": null
+      "language": "Python",
+      "stars_total": 11920,
+      "forks_total": 988,
+      "stars_today": 1654
     },
     {
       "rank": 5,
-      "repo": "sveltejs/svelte",
-      "owner": "sveltejs",
-      "name": "svelte",
-      "url": "https://github.com/sveltejs/svelte",
-      "description": "web development for the rest of us",
+      "repo": "earendil-works/pi",
+      "owner": "earendil-works",
+      "name": "pi",
+      "url": "https://github.com/earendil-works/pi",
+      "description": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
       "descriptions": {
-        "zh": "适合我们其他人的网络开发",
-        "en": "web development for the rest of us"
+        "zh": "AI代理工具包：统一LLM API、代理循环、TUI、编码代理CLI",
+        "en": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI"
       },
-      "language": "JavaScript",
-      "stars_total": 90285,
-      "forks_total": 5442,
-      "stars_today": 24
+      "language": "TypeScript",
+      "stars_total": 129251,
+      "forks_total": 16798,
+      "stars_today": 424
     },
     {
       "rank": 6,
-      "repo": "golang/go",
-      "owner": "golang",
-      "name": "go",
-      "url": "https://github.com/golang/go",
-      "description": "The Go programming language",
+      "repo": "stablyai/orca",
+      "owner": "stablyai",
+      "name": "orca",
+      "url": "https://github.com/stablyai/orca",
+      "description": "Orca lets you run a fleet of bots with your own subscription (e.g. Claude Code, Grok, Agy, Codex). Available on desktop, mobile and remote runtime.",
       "descriptions": {
-        "zh": "Go 编程语言",
-        "en": "The Go programming language"
+        "zh": "Orca 允许您使用自己的订阅运行一组机器人（例如 Claude Code、Grok、Agy、Codex）。可在桌面、移动和远程运行时使用。",
+        "en": "Orca lets you run a fleet of bots with your own subscription (e.g. Claude Code, Grok, Agy, Codex). Available on desktop, mobile and remote runtime."
       },
-      "language": "Go",
-      "stars_total": 138449,
-      "forks_total": 19595,
-      "stars_today": 45
+      "language": "TypeScript",
+      "stars_total": 210166,
+      "forks_total": 13646,
+      "stars_today": 3007
     }
   ]
 }
