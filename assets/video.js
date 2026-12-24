@@ -63,8 +63,8 @@
       intro: "导入本地视频，框选一个或多个水印区域，实时预览局部修复效果，并按浏览器支持的格式导出。",
       dropTitle: "选择或拖入视频文件",
       dropCopy: "支持 MP4、MOV、WebM、MKV、AVI、OGV、3GP 等常见视频容器；实际解码由当前浏览器决定。",
-      urlLabel: "抖音分享文案、微信公众号文章、网页或视频地址",
-      urlPlaceholder: "粘贴抖音分享文案、微信公众号文章、网页地址或视频直链",
+      urlLabel: "抖音、小红书、微信公众号、视频号分享文案或链接",
+      urlPlaceholder: "粘贴抖音或小红书分享文案、公众号文章、视频号卡片或视频直链",
       urlPreviewAction: "解析视频",
       discoveryTitle: "发现的视频",
       addSelectedVideos: "加入选中视频",
@@ -100,6 +100,7 @@
       scanningPage: "正在扫描网页中的视频资源...",
       resolvingDouyin: "正在解析抖音无水印视频链接...",
       resolvingWechat: "正在解析微信公众号文章中的视频资源...",
+      resolvingXhs: "正在解析小红书视频链接...",
       scanFound: "已发现视频资源",
       scanEmpty: "没有在这个网页中发现可识别的视频文件。",
       scanBlocked: "无法读取这个网页。目标网站可能不允许跨域读取 HTML；请改用视频直链。",
@@ -107,12 +108,19 @@
       douyinSource: "抖音无水印",
       douyinBlocked: "无法解析抖音视频。请确认已部署 /api/douyin/resolve 代理，或在服务器环境中配置同等接口。",
       douyinUnavailable: "这个页面需要服务端代理解析抖音分享页；静态 GitHub Pages 不能直接请求抖音页面。",
+      xhsResolved: "已解析小红书视频",
+      xhsSource: "小红书视频",
+      xhsBlocked: "无法解析小红书视频。请确认已部署 /api/xhs/resolve 代理，或在服务器环境中配置同等接口。",
+      xhsUnavailable: "这个页面需要服务端代理解析小红书笔记；静态 GitHub Pages 不能直接请求小红书页面。",
       wechatResolved: "已解析微信公众号视频资源",
       wechatSource: "微信公众号视频",
       wechatBlocked: "无法解析微信公众号文章。请确认已部署 /api/wechat/resolve 代理，或在服务器环境中配置同等接口。",
       wechatUnavailable: "这个页面需要服务端代理读取微信公众号文章；静态 GitHub Pages 不能直接请求微信文章页。",
+      wechatChannels: "这是视频号卡片，文章页没有可播放直链",
+      wechatChannelsTip: "打开视频号解析页，在微信里播放视频后点书签即可取出地址，不需要 clone 项目。",
+      wechatChannelsAction: "打开视频号解析页",
       failureTitle: "处理失败",
-      failureInputTip: "请粘贴完整的 http 或 https 地址，或包含抖音短链、微信公众号文章链接的分享文案。",
+      failureInputTip: "请粘贴完整的 http 或 https 地址，或包含抖音/小红书短链、微信公众号文章、视频号卡片的分享文案。",
       failureScanTip: "可能原因：目标网站禁止跨域读取、页面视频由脚本动态加载、需要登录或存在防盗链。可以打开网页复制视频直链后再扫描。",
       failurePreviewTip: "可能原因：视频编码或容器不被当前浏览器支持、远程服务器禁止跨域媒体加载，或链接不是可直接访问的视频文件。",
       failureDownloadTip: "可能原因：远程服务器禁止跨域下载、需要登录授权、链接已过期或存在防盗链。可改用本地文件导入。",
@@ -120,6 +128,7 @@
       candidateCount: "个候选",
       queueCount: "个视频",
       operateVideo: "操作",
+      downloadAction: "下载原视频",
       videoCandidate: "视频候选",
       directVideo: "视频直链",
       pageVideo: "网页资源",
@@ -160,17 +169,18 @@
       envMissing: "Node 解析环境未就绪",
       envConfigured: "解析环境配置成功，正在刷新页面...",
       envCleared: "解析环境配置已清除",
-      envDetail: "抖音与微信公众号解析需要本地 Node 解析服务。",
-      envDetailReady: "可解析抖音分享链接与微信公众号文章。",
+      envDetail: "抖音、小红书、微信公众号与视频号解析需要本地 Node 解析服务或远端解析 Worker。",
+      envDetailReady: "可解析抖音、小红书分享链接与微信公众号文章。",
+      envDetailReadyRemote: "已配置远端解析服务，可解析抖音、小红书、微信公众号与视频号。",
       envDetailMissing: "当前页面无法执行服务端解析接口，请先配置本地 Node 解析服务。",
       envClearAction: "一键清除配置",
       envSetupAction: "一键配置并刷新",
       envDismissAction: "暂不配置",
       envWarning: "强提醒：解析环境未就绪",
       envModalTitle: "需要配置本地 Node 解析环境",
-      envModalCopy: "抖音分享链接和微信公众号文章需要服务端代理读取页面。当前环境无法执行解析接口。",
+      envModalCopy: "抖音、小红书分享链接和微信公众号文章需要服务端代理读取页面。当前环境无法执行解析接口。",
       envSetupFailed: "一键配置失败。请使用下方命令启动带 API 的本地预览服务。",
-      envCleanupConfirm: "强提醒：清除后抖音和微信公众号解析会立即不可用。确认清除配置？",
+      envCleanupConfirm: "强提醒：清除后抖音、小红书和微信公众号解析会立即不可用。确认清除配置？",
       envCleanupFailed: "清除配置失败。",
       envCommandHint: "在项目根目录运行：",
     },
@@ -180,8 +190,8 @@
       intro: "Import a local video, mark one or more watermark regions, preview the repair, and export in a format supported by the browser.",
       dropTitle: "Choose or drop a video file",
       dropCopy: "Accepts common containers such as MP4, MOV, WebM, MKV, AVI, OGV, and 3GP. Actual decoding depends on the current browser.",
-      urlLabel: "Douyin share text, WeChat article, page, or video URL",
-      urlPlaceholder: "Paste Douyin share text, a WeChat article, a page URL, or a direct video link",
+      urlLabel: "Douyin, Xiaohongshu, WeChat article, Channels, page, or video URL",
+      urlPlaceholder: "Paste Douyin or Xiaohongshu share text, a WeChat article, Channels card, page URL, or direct video link",
       urlPreviewAction: "Resolve video",
       discoveryTitle: "Discovered videos",
       addSelectedVideos: "Add selected",
@@ -217,6 +227,7 @@
       scanningPage: "Scanning the page for video resources...",
       resolvingDouyin: "Resolving the Douyin no-watermark video URL...",
       resolvingWechat: "Resolving video resources from the WeChat article...",
+      resolvingXhs: "Resolving the Xiaohongshu video URL...",
       scanFound: "Discovered video resources",
       scanEmpty: "No recognizable video files were found on this page.",
       scanBlocked: "Could not read this page. The target site may block cross-origin HTML access; use a direct video URL instead.",
@@ -224,12 +235,19 @@
       douyinSource: "Douyin no-watermark",
       douyinBlocked: "Could not resolve this Douyin video. Confirm that the /api/douyin/resolve proxy is deployed, or provide an equivalent server endpoint.",
       douyinUnavailable: "This page needs a server proxy to parse Douyin share pages; static GitHub Pages cannot request Douyin pages directly.",
+      xhsResolved: "Resolved Xiaohongshu video",
+      xhsSource: "Xiaohongshu video",
+      xhsBlocked: "Could not resolve this Xiaohongshu video. Confirm that the /api/xhs/resolve proxy is deployed, or provide an equivalent server endpoint.",
+      xhsUnavailable: "This page needs a server proxy to parse Xiaohongshu notes; static GitHub Pages cannot request Xiaohongshu pages directly.",
       wechatResolved: "Resolved WeChat article videos",
       wechatSource: "WeChat article video",
       wechatBlocked: "Could not resolve this WeChat article. Confirm that the /api/wechat/resolve proxy is deployed, or provide an equivalent server endpoint.",
       wechatUnavailable: "This page needs a server proxy to read WeChat article pages; static GitHub Pages cannot request WeChat article pages directly.",
+      wechatChannels: "This article embeds a Channels video, so the page has no playable URL",
+      wechatChannelsTip: "Open the Channels helper and run the bookmark after the video starts. Cloning the repo is not required.",
+      wechatChannelsAction: "Open Channels helper",
       failureTitle: "Failed",
-      failureInputTip: "Paste a complete http or https URL, or share text containing a Douyin short link or WeChat article URL.",
+      failureInputTip: "Paste a complete http or https URL, or share text containing a Douyin/Xiaohongshu short link, WeChat article, or Channels card.",
       failureScanTip: "Possible causes: the target site blocks cross-origin HTML reads, loads videos dynamically, requires login, or uses hotlink protection. Open the page and copy a direct video URL instead.",
       failurePreviewTip: "Possible causes: the codec or container is not supported by this browser, the remote server blocks cross-origin media loading, or the link is not a directly playable video file.",
       failureDownloadTip: "Possible causes: the remote server blocks cross-origin downloads, requires authorization, the link expired, or hotlink protection is enabled. Import a local file instead.",
@@ -237,6 +255,7 @@
       candidateCount: "candidates",
       queueCount: "videos",
       operateVideo: "Operate",
+      downloadAction: "Download",
       videoCandidate: "Video candidate",
       directVideo: "Direct video",
       pageVideo: "Page resource",
@@ -277,17 +296,18 @@
       envMissing: "Node resolver environment is not ready",
       envConfigured: "Resolver environment configured. Refreshing...",
       envCleared: "Resolver environment configuration was cleared",
-      envDetail: "Douyin and WeChat resolution require a local Node resolver service.",
-      envDetailReady: "Douyin share links and WeChat articles can be resolved.",
+      envDetail: "Douyin, Xiaohongshu, WeChat article, and Channels resolution require a local Node resolver service or a remote resolver Worker.",
+      envDetailReady: "Douyin and Xiaohongshu share links and WeChat articles can be resolved.",
+      envDetailReadyRemote: "A remote resolver is configured for Douyin, Xiaohongshu, WeChat articles, and Channels.",
       envDetailMissing: "This page cannot run the server resolver API yet. Configure the local Node resolver service first.",
       envClearAction: "Clear configuration",
       envSetupAction: "Configure and refresh",
       envDismissAction: "Not now",
       envWarning: "Important: resolver environment is not ready",
       envModalTitle: "Local Node resolver environment required",
-      envModalCopy: "Douyin share links and WeChat articles require a server proxy. The current environment cannot execute the resolver API.",
+      envModalCopy: "Douyin/Xiaohongshu share links and WeChat articles require a server proxy. The current environment cannot execute the resolver API.",
       envSetupFailed: "One-click configuration failed. Run the command below from the project root to start the API-enabled local preview.",
-      envCleanupConfirm: "Important: clearing this will immediately disable Douyin and WeChat resolution. Clear configuration?",
+      envCleanupConfirm: "Important: clearing this will immediately disable Douyin, Xiaohongshu, and WeChat resolution. Clear configuration?",
       envCleanupFailed: "Could not clear configuration.",
       envCommandHint: "Run from the project root:",
     },
@@ -369,9 +389,13 @@
       return;
     }
 
-    envPanel.classList.toggle("is-ready", Boolean(envStatus.ready));
-    envState.textContent = envStatus.ready ? text("envReady") : (envStatus.checked ? text("envMissing") : text("envChecking"));
-    envDetail.textContent = envStatus.ready ? text("envDetailReady") : (envStatus.message || text("envDetailMissing"));
+    const remoteReady = Boolean(getRemoteResolver("douyin") || getRemoteResolver("xhs") || getRemoteResolver("wechat"));
+    const ready = Boolean(envStatus.ready || remoteReady);
+    envPanel.classList.toggle("is-ready", ready);
+    envState.textContent = ready ? text("envReady") : (envStatus.checked ? text("envMissing") : text("envChecking"));
+    envDetail.textContent = envStatus.ready
+      ? text("envDetailReady")
+      : (remoteReady ? text("envDetailReadyRemote") : (envStatus.message || text("envDetailMissing")));
     if (clearEnvButton) {
       clearEnvButton.disabled = !envStatus.ready;
     }
@@ -577,44 +601,86 @@
     return match ? match[0] : "";
   }
 
-  function isDouyinUrl(value) {
-    const url = extractFirstHttpUrl(value);
-    if (!url) {
-      return false;
-    }
+  function extractAllHttpUrls(value) {
+    return String(value || "").match(/https?:\/\/[^\s"'<>，。；、)）]+/gi) || [];
+  }
 
+  function getUrlHostname(value) {
     try {
-      const hostname = new URL(url).hostname.toLowerCase();
-      return hostname === "v.douyin.com"
-        || hostname.endsWith(".douyin.com")
-        || hostname === "iesdouyin.com"
-        || hostname.endsWith(".iesdouyin.com");
+      return new URL(extractFirstHttpUrl(value) || value).hostname.toLowerCase();
     } catch (error) {
-      return false;
+      return "";
     }
   }
 
-  function getDouyinResolverEndpoint() {
-    return window.WK_DOUYIN_RESOLVER || "/api/douyin/resolve";
+  function isDouyinUrl(value) {
+    const hostname = getUrlHostname(value);
+    return hostname === "v.douyin.com"
+      || hostname.endsWith(".douyin.com")
+      || hostname === "iesdouyin.com"
+      || hostname.endsWith(".iesdouyin.com");
+  }
+
+  function isXhsUrl(value) {
+    const hostname = getUrlHostname(value);
+    return hostname === "xhslink.com"
+      || hostname.endsWith(".xhslink.com")
+      || hostname === "xiaohongshu.com"
+      || hostname.endsWith(".xiaohongshu.com");
   }
 
   function isWechatArticleUrl(value) {
-    const url = extractFirstHttpUrl(value);
-    if (!url) {
+    const hostname = getUrlHostname(value);
+    return hostname === "mp.weixin.qq.com" || hostname.endsWith(".mp.weixin.qq.com");
+  }
+
+  function isWechatChannelsUrl(value) {
+    const raw = extractFirstHttpUrl(value);
+    if (!raw) {
       return false;
     }
-
     try {
-      const parsed = new URL(url);
+      const parsed = new URL(raw);
       const hostname = parsed.hostname.toLowerCase();
-      return hostname === "mp.weixin.qq.com" || hostname.endsWith(".mp.weixin.qq.com");
+      if (hostname === "weixin.qq.com" && /^\/sph\//i.test(parsed.pathname)) {
+        return true;
+      }
+      return hostname === "channels.weixin.qq.com" || hostname.endsWith(".channels.weixin.qq.com");
     } catch (error) {
       return false;
     }
   }
 
+  function isWechatVideoCdnUrl(value) {
+    const hostname = getUrlHostname(value);
+    return hostname === "mpvideo.qpic.cn"
+      || hostname.endsWith(".mpvideo.qpic.cn")
+      || hostname === "finder.video.qq.com"
+      || hostname.endsWith(".finder.video.qq.com")
+      || hostname === "vweixinf.tc.qq.com"
+      || hostname === "vv.video.qq.com"
+      || hostname === "video.qq.com";
+  }
+
+  function getRemoteResolver(platform) {
+    const platformValue = {
+      douyin: window.WK_DOUYIN_RESOLVER,
+      xhs: window.WK_XHS_RESOLVER,
+      wechat: window.WK_WECHAT_RESOLVER,
+    }[platform] || "";
+    return platformValue || window.WK_VIDEO_RESOLVER || "";
+  }
+
+  function getDouyinResolverEndpoint() {
+    return getRemoteResolver("douyin") || "/api/douyin/resolve";
+  }
+
+  function getXhsResolverEndpoint() {
+    return getRemoteResolver("xhs") || "/api/xhs/resolve";
+  }
+
   function getWechatResolverEndpoint() {
-    return window.WK_WECHAT_RESOLVER || "/api/wechat/resolve";
+    return getRemoteResolver("wechat") || "/api/wechat/resolve";
   }
 
   function getResolverEnvEndpoint(action) {
@@ -761,17 +827,29 @@
     addDiscoveredButton.disabled = selectedCount === 0 || isExporting || isDownloadingOriginal;
   }
 
+  function createDownloadLink(url, label) {
+    const link = document.createElement("a");
+    link.className = "video-secondary-button video-download-button";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.download = label || "";
+    link.textContent = text("downloadAction");
+    return link;
+  }
+
   function renderDiscoveredVideos() {
     discoveryList.innerHTML = "";
     discoveryPanel.hidden = discoveredVideos.length === 0;
 
     discoveredVideos.forEach(function (candidate, index) {
-      const card = document.createElement("label");
+      const card = document.createElement("div");
       card.className = "video-candidate-card";
 
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = candidate.selected;
+      checkbox.setAttribute("aria-label", candidate.label || `${text("videoCandidate")} ${index + 1}`);
       checkbox.addEventListener("change", function () {
         candidate.selected = checkbox.checked;
         updateDiscoveryCount();
@@ -789,11 +867,35 @@
       badge.className = "video-candidate-badge";
       badge.textContent = candidate.source || text("pageVideo");
 
-      card.append(checkbox, copyBlock, badge);
+      card.append(checkbox, copyBlock, badge, createDownloadLink(candidate.url, candidate.label));
       discoveryList.append(card);
     });
 
     updateDiscoveryCount();
+  }
+
+  function renderChannelsNotice(payload, channels) {
+    discoveredVideos = [];
+    discoveryPanel.hidden = false;
+    discoveryList.innerHTML = "";
+    discoveryCount.textContent = `${channels.length} ${text("candidateCount")}`;
+    addDiscoveredButton.disabled = true;
+
+    const card = document.createElement("div");
+    card.className = "video-failure-card";
+    const title = document.createElement("strong");
+    title.textContent = text("wechatChannels");
+    const body = document.createElement("span");
+    body.textContent = channels.map(function (item) {
+      return [item.title, item.author, item.share_url || item.preview_url].filter(Boolean).join(" · ");
+    }).join("\n");
+    const hint = document.createElement("small");
+    hint.textContent = (payload.warnings && payload.warnings[0]) || text("wechatChannelsTip");
+    const link = document.createElement("a");
+    link.href = payload.helper_page || "channels.html";
+    link.textContent = text("wechatChannelsAction");
+    card.append(title, body, hint, link);
+    discoveryList.append(card);
   }
 
   function renderDiscoveryFailure(message, tip) {
@@ -833,6 +935,9 @@
       url.textContent = item.url;
       copyBlock.append(title, url);
 
+      const actions = document.createElement("div");
+      actions.className = "video-queue-actions";
+
       const button = document.createElement("button");
       button.className = "video-secondary-button";
       button.type = "button";
@@ -842,7 +947,8 @@
         activateQueuedVideo(item.id);
       });
 
-      card.append(copyBlock, button);
+      actions.append(button, createDownloadLink(item.url, item.label));
+      card.append(copyBlock, actions);
       queueList.append(card);
     });
   }
@@ -1464,13 +1570,122 @@
     }
   }
 
+  function showResolvedCandidate(payload, resolvedKey, sourceKey) {
+    const candidateUrl = payload.proxy_url || payload.download_url;
+    discoveredVideos = [createCandidate(
+      candidateUrl,
+      payload.title || payload.video_id || getUrlFileName(candidateUrl),
+      payload.source || text(sourceKey)
+    )];
+    renderDiscoveredVideos();
+    setStatus(`${text(resolvedKey)}：${payload.video_id || ""}`, "success");
+  }
+
+  async function resolveSinglePlatformVideo(shareText, options) {
+    const shareUrl = options.findUrl(shareText);
+    if (!shareUrl) {
+      setStatus(text("pickUrl"), "error");
+      renderDiscoveryFailure(text("pickUrl"), text("failureInputTip"));
+      return;
+    }
+
+    if (!options.hasRemote() && !(await ensureResolverEnvironment(options.platform, shareText))) {
+      return;
+    }
+
+    discoveredVideos = [];
+    renderDiscoveredVideos();
+    setStatus(text(options.resolvingKey));
+
+    try {
+      const response = await fetch(options.endpoint(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ shareText: shareText, platform: options.platform }),
+      });
+
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch (error) {
+        payload = null;
+      }
+
+      if (!response.ok || !payload || payload.status !== "success") {
+        const message = payload && payload.error ? payload.error : `${text(options.blockedKey)} (${response.status})`;
+        throw new Error(message);
+      }
+
+      const candidateUrl = payload.proxy_url || payload.download_url;
+      if (!candidateUrl) {
+        throw new Error(text(options.blockedKey));
+      }
+
+      showResolvedCandidate(payload, options.resolvedKey, options.sourceKey);
+    } catch (error) {
+      const message = error && error.message ? error.message : text(options.unavailableKey);
+      setStatus(message, "error");
+      renderDiscoveryFailure(message, text(options.unavailableKey));
+      if (isResolverEnvironmentError(error)) {
+        showEnvModal(options.platform, message, getLocalResolverCommand());
+      }
+    }
+  }
+
+  function resolveDouyinVideo(shareText) {
+    return resolveSinglePlatformVideo(shareText, {
+      platform: "douyin",
+      findUrl: function (value) {
+        return extractAllHttpUrls(value).find(isDouyinUrl) || extractFirstHttpUrl(value);
+      },
+      hasRemote: function () {
+        return Boolean(getRemoteResolver("douyin"));
+      },
+      endpoint: getDouyinResolverEndpoint,
+      resolvingKey: "resolvingDouyin",
+      resolvedKey: "douyinResolved",
+      sourceKey: "douyinSource",
+      blockedKey: "douyinBlocked",
+      unavailableKey: "douyinUnavailable",
+    });
+  }
+
+  function resolveXhsVideo(shareText) {
+    return resolveSinglePlatformVideo(shareText, {
+      platform: "xhs",
+      findUrl: function (value) {
+        return extractAllHttpUrls(value).find(isXhsUrl) || extractFirstHttpUrl(value);
+      },
+      hasRemote: function () {
+        return Boolean(getRemoteResolver("xhs"));
+      },
+      endpoint: getXhsResolverEndpoint,
+      resolvingKey: "resolvingXhs",
+      resolvedKey: "xhsResolved",
+      sourceKey: "xhsSource",
+      blockedKey: "xhsBlocked",
+      unavailableKey: "xhsUnavailable",
+    });
+  }
+
   async function scanAddressForVideos(address) {
-    if (isDouyinUrl(address)) {
+    const urls = extractAllHttpUrls(address);
+
+    if (urls.some(isDouyinUrl)) {
       await resolveDouyinVideo(address);
       return;
     }
 
-    if (isWechatArticleUrl(address)) {
+    if (urls.some(isXhsUrl)) {
+      await resolveXhsVideo(address);
+      return;
+    }
+
+    if (urls.some(function (url) {
+      return isWechatArticleUrl(url) || isWechatChannelsUrl(url) || isWechatVideoCdnUrl(url);
+    })) {
       await resolveWechatVideo(address);
       return;
     }
@@ -1527,74 +1742,18 @@
     }
   }
 
-  async function resolveDouyinVideo(shareText) {
-    const shareUrl = extractFirstHttpUrl(shareText);
-    if (!shareUrl) {
-      setStatus(text("pickUrl"), "error");
-      renderDiscoveryFailure(text("pickUrl"), text("failureInputTip"));
-      return;
-    }
-
-    if (!(await ensureResolverEnvironment("douyin", shareText))) {
-      return;
-    }
-
-    discoveredVideos = [];
-    renderDiscoveredVideos();
-    setStatus(text("resolvingDouyin"));
-
-    try {
-      const response = await fetch(getDouyinResolverEndpoint(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ shareText: shareText }),
-      });
-
-      let payload = null;
-      try {
-        payload = await response.json();
-      } catch (error) {
-        payload = null;
-      }
-
-      if (!response.ok || !payload || payload.status !== "success") {
-        const message = payload && payload.error ? payload.error : `${text("douyinBlocked")} (${response.status})`;
-        throw new Error(message);
-      }
-
-      const candidateUrl = payload.proxy_url || payload.download_url;
-      if (!candidateUrl) {
-        throw new Error(text("douyinBlocked"));
-      }
-
-      discoveredVideos = [createCandidate(
-        candidateUrl,
-        payload.title || payload.video_id || getUrlFileName(candidateUrl),
-        text("douyinSource")
-      )];
-      renderDiscoveredVideos();
-      setStatus(`${text("douyinResolved")}：${payload.video_id || ""}`, "success");
-    } catch (error) {
-      const message = error && error.message ? error.message : text("douyinUnavailable");
-      setStatus(message, "error");
-      renderDiscoveryFailure(message, text("douyinUnavailable"));
-      if (isResolverEnvironmentError(error)) {
-        showEnvModal("douyin", message, getLocalResolverCommand());
-      }
-    }
-  }
-
   async function resolveWechatVideo(shareText) {
-    const shareUrl = extractFirstHttpUrl(shareText);
+    const shareUrl = extractAllHttpUrls(shareText).find(function (url) {
+      return isWechatArticleUrl(url) || isWechatChannelsUrl(url) || isWechatVideoCdnUrl(url);
+    }) || extractFirstHttpUrl(shareText);
     if (!shareUrl) {
       setStatus(text("pickUrl"), "error");
       renderDiscoveryFailure(text("pickUrl"), text("failureInputTip"));
       return;
     }
 
-    if (!(await ensureResolverEnvironment("wechat", shareText))) {
+    const hasRemote = Boolean(getRemoteResolver("wechat"));
+    if (!hasRemote && !(await ensureResolverEnvironment("wechat", shareText))) {
       return;
     }
 
@@ -1608,7 +1767,7 @@
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ shareText: shareText }),
+        body: JSON.stringify({ shareText: shareText, platform: "wechat" }),
       });
 
       let payload = null;
@@ -1618,11 +1777,12 @@
         payload = null;
       }
 
-      if (!response.ok || !payload || payload.status !== "success") {
+      if (!response.ok || !payload || (payload.status !== "success" && payload.status !== "partial")) {
         const message = payload && payload.error ? payload.error : `${text("wechatBlocked")} (${response.status})`;
         throw new Error(message);
       }
 
+      const channels = Array.isArray(payload.channels) ? payload.channels : [];
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       discoveredVideos = candidates.map(function (candidate, index) {
         return createCandidate(
@@ -1640,6 +1800,12 @@
           payload.title || payload.video_id || text("wechatSource"),
           text("wechatSource")
         )];
+      }
+
+      if (!discoveredVideos.length && channels.length) {
+        renderChannelsNotice(payload, channels);
+        setStatus(text("wechatChannels"), "error");
+        return;
       }
 
       if (!discoveredVideos.length) {

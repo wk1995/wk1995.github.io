@@ -2,12 +2,29 @@
 
 const fs = require("fs");
 const http = require("http");
+const os = require("os");
 const path = require("path");
 const { URL } = require("url");
 
 const root = path.resolve(__dirname, "..");
-const port = Number(process.env.PORT || process.argv[2] || 8024);
-const host = process.env.HOST || "127.0.0.1";
+const args = process.argv.slice(2);
+const lanFlag = args.includes("--lan") || process.env.LAN === "1";
+const portArg = args.find((item) => /^\d+$/.test(item));
+const port = Number(process.env.PORT || portArg || 8024);
+const host = process.env.HOST || (lanFlag ? "0.0.0.0" : "127.0.0.1");
+
+function getLanAddresses() {
+  const addresses = [];
+  const interfaces = os.networkInterfaces();
+  Object.values(interfaces).forEach((entries) => {
+    (entries || []).forEach((entry) => {
+      if (entry && entry.family === "IPv4" && !entry.internal) {
+        addresses.push(entry.address);
+      }
+    });
+  });
+  return Array.from(new Set(addresses));
+}
 
 process.chdir(root);
 
@@ -40,6 +57,10 @@ function routeApi(req, res) {
     {
       prefix: "/api/douyin/resolve",
       file: "api/douyin/resolve.js",
+    },
+    {
+      prefix: "/api/xhs/resolve",
+      file: "api/xhs/resolve.js",
     },
     {
       prefix: "/api/video/env",
@@ -99,7 +120,7 @@ function serveStatic(req, res) {
   });
 }
 
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   if (routeApi(req, res)) {
     return;
   }
@@ -110,7 +131,33 @@ http.createServer((req, res) => {
   }
 
   serveStatic(req, res);
-}).listen(port, host, () => {
-  console.log(`Video resolver preview: http://${host}:${port}/video/`);
-  console.log("Use Ctrl+C to stop the server.");
 });
+
+let currentPort = port;
+
+function startServer() {
+  server.once("error", (error) => {
+    if (error && error.code === "EADDRINUSE" && currentPort < port + 20) {
+      currentPort += 1;
+      startServer();
+      return;
+    }
+    console.error(error && error.stack ? error.stack : error);
+    process.exitCode = 1;
+  });
+
+  server.listen(currentPort, host, () => {
+    console.log(`Video resolver preview: http://${host === "0.0.0.0" ? "127.0.0.1" : host}:${currentPort}/video/`);
+    if (host === "0.0.0.0") {
+      getLanAddresses().forEach((address) => {
+        console.log(`Phone / LAN: http://${address}:${currentPort}/video/`);
+      });
+      console.log("Open the Phone / LAN URL on a phone connected to the same Wi-Fi.");
+    } else {
+      console.log("Use --lan or HOST=0.0.0.0 to allow opening from a phone on the same Wi-Fi.");
+    }
+    console.log("Use Ctrl+C to stop the server.");
+  });
+}
+
+startServer();
