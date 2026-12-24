@@ -31,6 +31,7 @@ function getResolverHealth() {
   const checks = [];
   const douyinPath = path.resolve(process.cwd(), "api/douyin/resolve.js");
   const wechatPath = path.resolve(process.cwd(), "api/wechat/resolve.js");
+  const xhsPath = path.resolve(process.cwd(), "api/xhs/resolve.js");
 
   checks.push({
     id: "node",
@@ -46,6 +47,11 @@ function getResolverHealth() {
     id: "wechat",
     ok: fs.existsSync(wechatPath),
     detail: "api/wechat/resolve.js",
+  });
+  checks.push({
+    id: "xhs",
+    ok: fs.existsSync(xhsPath),
+    detail: "api/xhs/resolve.js",
   });
 
   return checks;

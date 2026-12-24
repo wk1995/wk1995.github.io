@@ -9,7 +9,7 @@ const HEADERS = {
 
 const URL_PATTERN = /https?:\/\/[^\s"'<>，。；、)）]+/i;
 const VIDEO_FILE_PATTERN = /\.(?:mp4|mov|m4v|webm|mkv|avi|ogv|ogg|3gp)(?:$|[?#])/i;
-const VIDEO_HOST_PATTERN = /(?:^|\.)mpvideo\.qpic\.cn$|(?:^|\.)vweixinf\.tc\.qq\.com$|(?:^|\.)vv\.video\.qq\.com$|(?:^|\.)video\.qq\.com$/i;
+const VIDEO_HOST_PATTERN = /(?:^|\.)mpvideo\.qpic\.cn$|(?:^|\.)vweixinf\.tc\.qq\.com$|(?:^|\.)vv\.video\.qq\.com$|(?:^|\.)video\.qq\.com$|(?:^|\.)finder\.video\.qq\.com$/i;
 const PLAYER_HOST_PATTERN = /(?:^|\.)mp\.weixin\.qq\.com$/i;
 const CHANNELS_HOST_PATTERN = /(?:^|\.)channels\.weixin\.qq\.com$|(?:^|\.)finder\.video\.qq\.com$/i;
 const FETCH_TIMEOUT_MS = 12000;
@@ -100,7 +100,7 @@ function normalizeUrl(rawUrl, baseUrl) {
   }
 
   try {
-    return new URL(decoded, baseUrl).href;
+    return baseUrl ? new URL(decoded, baseUrl).href : new URL(decoded).href;
   } catch (error) {
     return "";
   }
@@ -154,7 +154,7 @@ function isLikelyVideoUrl(url) {
     if (isChannelsHost(hostname) && /(?:stodownload|\.mp4(?:$|[?#])|videoUrl|playable_url)/i.test(`${parsed.pathname}${parsed.search}`)) {
       return true;
     }
-    return VIDEO_HOST_PATTERN.test(hostname) && /(?:\/mpvideo\/|\/video\/|\/videoplayer|\/getmpvideo|\/getinfo|vid=|video_id=|wxv_)/i.test(parsed.href);
+    return VIDEO_HOST_PATTERN.test(hostname) && /(?:\/mpvideo\/|\/video\/|\/videoplayer|\/getmpvideo|\/getinfo|vid=|video_id=|wxv_|stodownload|encfilekey|\.mp4(?:$|[?#]))/i.test(parsed.href);
   } catch (error) {
     return false;
   }
@@ -583,7 +583,43 @@ async function fetchText(url, referer) {
   }
 }
 
+function extractDirectVideoCandidates(shareText) {
+  const decoded = decodeEscapedText(shareText);
+  const matches = decoded.match(/https?:\/\/[^\s"'<>\\]+/gi) || [];
+  const candidates = [];
+
+  matches.forEach((rawUrl) => {
+    const url = normalizeUrl(rawUrl, "");
+    if (!url || !isLikelyVideoUrl(url)) {
+      return;
+    }
+    const candidate = createCandidate(url, getUrlFileName(url), "wechat-direct", url, "", {
+      confidence: "high",
+    });
+    if (candidate) {
+      candidates.push(candidate);
+    }
+  });
+
+  return dedupeCandidates(candidates).map((candidate, index) => ({
+    ...candidate,
+    title: index === 0 ? "微信视频" : `微信视频-${index + 1}`,
+  }));
+}
+
 async function resolveWechatArticle(shareText) {
+  const directCandidates = extractDirectVideoCandidates(shareText);
+  if (directCandidates.length) {
+    return {
+      title: directCandidates[0].title,
+      article_url: directCandidates[0].download_url,
+      iframe_count: 0,
+      warnings: [],
+      channels: [],
+      candidates: directCandidates,
+    };
+  }
+
   const inputUrl = getFirstUrl(shareText);
   if (!inputUrl || (!isWechatArticleUrl(inputUrl) && !isChannelsUrl(inputUrl))) {
     throw new Error("未找到有效的微信公众号文章或视频号链接");
@@ -680,12 +716,31 @@ async function proxyDownload(req, res) {
     return;
   }
 
+  let targetHost = "";
+  try {
+    targetHost = new URL(target).hostname;
+  } catch (error) {
+    targetHost = "";
+  }
+  if (!VIDEO_HOST_PATTERN.test(targetHost) && !isChannelsHost(targetHost)) {
+    sendJson(res, 400, {
+      status: "error",
+      error: "视频地址不在允许的微信资源域名内",
+    });
+    return;
+  }
+
+  const headers = {
+    ...HEADERS,
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+  };
+  if (req.headers.range) {
+    headers.Range = req.headers.range;
+  }
+
   const upstream = await fetch(target, {
-    headers: {
-      ...HEADERS,
-      "Accept": "*/*",
-      "Accept-Encoding": "identity",
-    },
+    headers,
     redirect: "follow",
   });
 
@@ -697,16 +752,17 @@ async function proxyDownload(req, res) {
     return;
   }
 
-  res.statusCode = 200;
+  res.statusCode = upstream.status;
   setCorsHeaders(res);
   res.setHeader("Content-Type", upstream.headers.get("content-type") || "video/mp4");
   res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(filename)}"`);
   res.setHeader("Cache-Control", "no-store");
-
-  const contentLength = upstream.headers.get("content-length");
-  if (contentLength) {
-    res.setHeader("Content-Length", contentLength);
-  }
+  ["content-length", "content-range", "accept-ranges"].forEach((name) => {
+    const value = upstream.headers.get(name);
+    if (value) {
+      res.setHeader(name, value);
+    }
+  });
 
   if (typeof upstream.body.pipe === "function") {
     upstream.body.pipe(res);
@@ -788,3 +844,7 @@ module.exports = async function handler(req, res) {
 module.exports.resolveWechatArticle = resolveWechatArticle;
 module.exports.extractChannelsCards = extractChannelsCards;
 module.exports.buildChannelsBookmarklet = buildChannelsBookmarklet;
+module.exports.extractDirectVideoCandidates = extractDirectVideoCandidates;
+module.exports.isLikelyVideoUrl = isLikelyVideoUrl;
+module.exports.isWechatArticleUrl = isWechatArticleUrl;
+module.exports.isChannelsUrl = isChannelsUrl;

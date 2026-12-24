@@ -17,6 +17,7 @@ const FEED_ENDPOINTS = [
 ];
 
 const URL_PATTERN = /https?:\/\/[^\s"'<>，。；、)）]+/i;
+const VIDEO_HOST_PATTERN = /(?:^|\.)(?:douyinvod\.com|douyin\.com|iesdouyin\.com|snssdk\.com|amemv\.com|zjcdn\.com|bytecdn\.cn|ibyteimg\.com|zcidclink\.com)$/i;
 const CONFIG_PATH = path.resolve(process.cwd(), ".video-resolver-env.json");
 
 function sendJson(res, statusCode, payload) {
@@ -232,12 +233,32 @@ async function proxyDownload(req, res) {
     return;
   }
 
+  let targetHost = "";
+  try {
+    targetHost = new URL(target).hostname;
+  } catch (error) {
+    targetHost = "";
+  }
+  if (!VIDEO_HOST_PATTERN.test(targetHost)) {
+    sendJson(res, 400, {
+      status: "error",
+      error: "视频地址不在允许的抖音资源域名内",
+    });
+    return;
+  }
+
+  const headers = {
+    ...FEED_HEADERS,
+    Referer: "https://www.douyin.com/",
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+  };
+  if (req.headers.range) {
+    headers.Range = req.headers.range;
+  }
+
   const upstream = await fetch(target, {
-    headers: {
-      ...HEADERS,
-      "Accept": "*/*",
-      "Accept-Encoding": "identity",
-    },
+    headers,
     redirect: "follow",
   });
 
@@ -249,16 +270,17 @@ async function proxyDownload(req, res) {
     return;
   }
 
-  res.statusCode = 200;
+  res.statusCode = upstream.status;
   setCorsHeaders(res);
   res.setHeader("Content-Type", upstream.headers.get("content-type") || "video/mp4");
   res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(filename)}"`);
   res.setHeader("Cache-Control", "no-store");
-
-  const contentLength = upstream.headers.get("content-length");
-  if (contentLength) {
-    res.setHeader("Content-Length", contentLength);
-  }
+  ["content-length", "content-range", "accept-ranges"].forEach((name) => {
+    const value = upstream.headers.get(name);
+    if (value) {
+      res.setHeader(name, value);
+    }
+  });
 
   if (typeof upstream.body.pipe === "function") {
     upstream.body.pipe(res);

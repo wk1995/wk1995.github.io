@@ -97,6 +97,9 @@
       <textarea id="source" placeholder="粘贴文章 HTML 或视频地址"></textarea>
       <button id="extract" type="button">提取</button>
       <p id="result"></p>
+      <p id="open-actions" hidden>
+        <a id="open-in-video" href="./index.html">用该地址打开视频处理页</a>
+      </p>
     </section>
 
     <p><a href="./index.html">返回视频处理页</a></p>
@@ -121,9 +124,18 @@
 
     document.getElementById("extract").addEventListener("click", function () {
       var urls = collect(document.getElementById("source").value);
-      document.getElementById("result").textContent = urls.length
+      var result = document.getElementById("result");
+      var actions = document.getElementById("open-actions");
+      var openLink = document.getElementById("open-in-video");
+      result.textContent = urls.length
         ? urls.join("\n")
         : "没有找到可播放地址。视频号卡片本身不含直链，需要先在微信里播放视频。";
+      if (urls.length) {
+        openLink.href = "./index.html?source=" + encodeURIComponent(urls[0]);
+        actions.hidden = false;
+      } else {
+        actions.hidden = true;
+      }
     });
   </script>
 </body>
