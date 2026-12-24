@@ -1,103 +1,103 @@
 window.__TRENDING_DATA__ = {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-23T07:09:40.684779+00:00",
+  "generated_at": "2026-12-24T07:20:48.722479+00:00",
   "items": [
     {
       "rank": 1,
-      "repo": "NVIDIA/NOCA",
-      "owner": "NVIDIA",
-      "name": "NOCA",
-      "url": "https://github.com/NVIDIA/NOCA",
-      "description": "NVIDIA Open Computer Agent (NOCA): a computer-use agent and CLI for desktop, browser, and terminal workflows on isolated target machines.",
+      "repo": "mlflow/mlflow",
+      "owner": "mlflow",
+      "name": "mlflow",
+      "url": "https://github.com/mlflow/mlflow",
+      "description": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data.",
       "descriptions": {
-        "zh": "NVIDIA Open Computer Agent (NOCA): a computer-use agent and CLI for desktop, browser, and terminal workflows on isolated target machines.",
-        "en": "NVIDIA Open Computer Agent (NOCA): a computer-use agent and CLI for desktop, browser, and terminal workflows on isolated target machines."
+        "zh": "适用于代理、法学硕士和机器学习模型的开源人工智能工程平台。 MLflow 使各种规模的团队能够调试、评估、监控和优化生产质量的 AI 应用程序，同时控制成本并管理对模型和数据的访问。",
+        "en": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data."
       },
       "language": "Python",
-      "stars_total": 9558,
-      "forks_total": 814,
-      "stars_today": 2518
+      "stars_total": 29810,
+      "forks_total": 6813,
+      "stars_today": 14
     },
     {
       "rank": 2,
-      "repo": "google/GNM",
-      "owner": "google",
-      "name": "GNM",
-      "url": "https://github.com/google/GNM",
-      "description": "An open ecosystem of parametric human models and perception stacks, starting with GNM Head.",
+      "repo": "pydantic/pydantic",
+      "owner": "pydantic",
+      "name": "pydantic",
+      "url": "https://github.com/pydantic/pydantic",
+      "description": "Data validation using Python type hints",
       "descriptions": {
-        "zh": "An open ecosystem of parametric human models and perception stacks, starting with GNM Head.",
-        "en": "An open ecosystem of parametric human models and perception stacks, starting with GNM Head."
+        "zh": "使用 Python 类型提示进行数据验证",
+        "en": "Data validation using Python type hints"
       },
       "language": "Python",
-      "stars_total": 8500,
-      "forks_total": 767,
-      "stars_today": 2312
+      "stars_total": 30308,
+      "forks_total": 3412,
+      "stars_today": 34
     },
     {
       "rank": 3,
-      "repo": "deepseek-ai/3FS",
-      "owner": "deepseek-ai",
-      "name": "3FS",
-      "url": "https://github.com/deepseek-ai/3FS",
-      "description": "A high-performance distributed file system designed to address the challenges of AI training and inference workloads.",
+      "repo": "apache/kafka",
+      "owner": "apache",
+      "name": "kafka",
+      "url": "https://github.com/apache/kafka",
+      "description": "Apache Kafka - A distributed event streaming platform",
       "descriptions": {
-        "zh": "A high-performance distributed file system designed to address the challenges of AI training and inference workloads.",
-        "en": "A high-performance distributed file system designed to address the challenges of AI training and inference workloads."
+        "zh": "Apache Kafka - 分布式事件流平台",
+        "en": "Apache Kafka - A distributed event streaming platform"
       },
-      "language": "C++",
-      "stars_total": 12295,
-      "forks_total": 1297,
-      "stars_today": 568
+      "language": "Java",
+      "stars_total": 34504,
+      "forks_total": 15793,
+      "stars_today": 17
     },
     {
       "rank": 4,
-      "repo": "google/skills",
-      "owner": "google",
-      "name": "skills",
-      "url": "https://github.com/google/skills",
-      "description": "Agent Skills for Google products and technologies",
+      "repo": "solidjs/solid",
+      "owner": "solidjs",
+      "name": "solid",
+      "url": "https://github.com/solidjs/solid",
+      "description": "A declarative, efficient, and flexible JavaScript library for building user interfaces.",
       "descriptions": {
-        "zh": "Agent Skills for Google products and technologies",
-        "en": "Agent Skills for Google products and technologies"
+        "zh": "用于构建用户界面的声明式、高效且灵活的 JavaScript 库。",
+        "en": "A declarative, efficient, and flexible JavaScript library for building user interfaces."
       },
-      "language": "Python",
-      "stars_total": 26855,
-      "forks_total": 2235,
-      "stars_today": 117
+      "language": "TypeScript",
+      "stars_total": 37250,
+      "forks_total": 1265,
+      "stars_today": null
     },
     {
       "rank": 5,
-      "repo": "sickn33/agentic-awesome-skills",
-      "owner": "sickn33",
-      "name": "agentic-awesome-skills",
-      "url": "https://github.com/sickn33/agentic-awesome-skills",
-      "description": "3,913+ reusable AI agent skills for Claude Code, Codex, Cursor and Gemini CLI. AAS Core adds local catalog discovery, agent-owned selection and plan preview. CLI, MCP and plugins.",
+      "repo": "sveltejs/svelte",
+      "owner": "sveltejs",
+      "name": "svelte",
+      "url": "https://github.com/sveltejs/svelte",
+      "description": "web development for the rest of us",
       "descriptions": {
-        "zh": "3,913+ reusable AI agent skills for Claude Code, Codex, Cursor and Gemini CLI. AAS Core adds local catalog discovery, agent-owned selection and plan preview. CLI, MCP and plugins.",
-        "en": "3,913+ reusable AI agent skills for Claude Code, Codex, Cursor and Gemini CLI. AAS Core adds local catalog discovery, agent-owned selection and plan preview. CLI, MCP and plugins."
+        "zh": "适合我们其他人的网络开发",
+        "en": "web development for the rest of us"
       },
-      "language": "Python",
-      "stars_total": 54358,
-      "forks_total": 7787,
-      "stars_today": 828
+      "language": "JavaScript",
+      "stars_total": 90285,
+      "forks_total": 5442,
+      "stars_today": 24
     },
     {
       "rank": 6,
-      "repo": "HKUDS/Vibe-Trading",
-      "owner": "HKUDS",
-      "name": "Vibe-Trading",
-      "url": "https://github.com/HKUDS/Vibe-Trading",
-      "description": "\"Vibe-Trading: Your Personal Trading Agent\"",
+      "repo": "golang/go",
+      "owner": "golang",
+      "name": "go",
+      "url": "https://github.com/golang/go",
+      "description": "The Go programming language",
       "descriptions": {
-        "zh": "\"Vibe-Trading: Your Personal Trading Agent\"",
-        "en": "\"Vibe-Trading: Your Personal Trading Agent\""
+        "zh": "Go 编程语言",
+        "en": "The Go programming language"
       },
-      "language": "Python",
-      "stars_total": 42667,
-      "forks_total": 6763,
-      "stars_today": 838
+      "language": "Go",
+      "stars_total": 138449,
+      "forks_total": 19595,
+      "stars_today": 45
     }
   ]
 }
