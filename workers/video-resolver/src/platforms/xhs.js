@@ -1,6 +1,6 @@
 import { XHS_HEADERS, allUrls, decodeEscapedText, fetchWithTimeout, sanitizeTitle } from "../shared.js";
 
-const XHS_HOST_PATTERN = /(?:^|\.)(?:xiaohongshu\.com|xhslink\.com)$/i;
+const XHS_HOST_PATTERN = /(?:^|\.)(?:xiaohongshu\.com|xhslink\.com|rednote\.com)$/i;
 
 export function isXhsUrl(url) {
   try {
@@ -241,6 +241,13 @@ export async function resolveXhsShare(shareText) {
   }
 
   if (!parsed.videoUrl) {
+    const blocked = /\/404(?:[/?#]|$)/.test(page.url)
+      || /error_code=300031/.test(page.url)
+      || /error_code=300031/.test(page.html)
+      || /当前笔记暂时无法浏览/.test(page.html);
+    if (blocked) {
+      throw new Error("小红书笔记无法访问（error_code=300031）：笔记可能已删除、设为私密，或分享链接缺少 xsec_token；请在 App 或网页重新复制完整分享链接");
+    }
     throw new Error(parsed.isImageNote
       ? "这条小红书笔记是图文内容，没有可解析的视频"
       : "小红书页面没有返回可下载的视频地址，可能需要登录或链接已过期");

@@ -626,7 +626,9 @@
     return hostname === "xhslink.com"
       || hostname.endsWith(".xhslink.com")
       || hostname === "xiaohongshu.com"
-      || hostname.endsWith(".xiaohongshu.com");
+      || hostname.endsWith(".xiaohongshu.com")
+      || hostname === "rednote.com"
+      || hostname.endsWith(".rednote.com");
   }
 
   function isWechatArticleUrl(value) {

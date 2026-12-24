@@ -85,6 +85,7 @@ async function main() {
 
   assert.strictEqual(xhs.isXhsUrl("https://xhslink.com/a/abc123"), true);
   assert.strictEqual(xhs.isXhsUrl("https://www.xiaohongshu.com/explore/65abc123"), true);
+  assert.strictEqual(xhs.isXhsUrl("https://www.rednote.com/discovery/item/68b6c79e000000001d039581"), true);
   assert.strictEqual(xhs.isXhsUrl("https://example.com/explore/65abc123"), false);
   assert.strictEqual(xhs.getNoteId("https://www.xiaohongshu.com/discovery/item/65abc123?xsec_token=t"), "65abc123");
 
@@ -104,6 +105,7 @@ async function main() {
   const workerParsed = workerXhs.parseXhsNoteHtml(xhsHtml, "https://www.xiaohongshu.com/explore/65abc123", "65abc123");
   assert.strictEqual(workerParsed.videoUrl, "https://sns-video-bd.xhscdn.com/high.mp4");
   assert.strictEqual(workerXhs.isXhsUrl("https://xhslink.com/m/abc"), true);
+  assert.strictEqual(workerXhs.isXhsUrl("https://www.rednote.com/discovery/item/68b6c79e000000001d039581"), true);
 
   // Worker：公众号文章解析与视频号卡片提取
   const workerWechat = await workerModule("platforms/wechat.js");

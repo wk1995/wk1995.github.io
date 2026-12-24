@@ -10,7 +10,7 @@ import { resolvePlatform } from "./platforms.js";
 import { buildChannelsBookmarklet } from "./platforms/wechat.js";
 
 const DOUYIN_HOST_PATTERN = /(?:^|\.)(?:douyinvod\.com|douyin\.com|iesdouyin\.com|snssdk\.com|amemv\.com|zjcdn\.com|bytecdn\.cn|ibyteimg\.com|zcidclink\.com)$/i;
-const XHS_HOST_PATTERN = /(?:^|\.)(?:xhscdn\.com|xiaohongshu\.com)$/i;
+const XHS_HOST_PATTERN = /(?:^|\.)(?:xhscdn\.com|xiaohongshu\.com|rednote\.com)$/i;
 const WECHAT_HOST_PATTERN = /(?:^|\.)(?:mpvideo\.qpic\.cn|vweixinf\.tc\.qq\.com|vv\.video\.qq\.com|video\.qq\.com|finder\.video\.qq\.com|channels\.weixin\.qq\.com)$/i;
 
 function proxyProfile(value) {
