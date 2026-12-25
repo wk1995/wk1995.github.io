@@ -1,18 +1,12 @@
 const fs = require("fs");
 const path = require("path");
+const { setCorsHeaders, rejectUntrustedRequest } = require("./http");
 
 const CONFIG_PATH = path.resolve(process.cwd(), ".video-resolver-env.json");
 const COMMAND = "node scripts/video-resolver-server.cjs";
 
-function setCorsHeaders(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
-
 function sendJson(res, statusCode, payload) {
   res.statusCode = statusCode;
-  setCorsHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.end(JSON.stringify(payload));
@@ -101,8 +95,12 @@ function statusPayload(platform) {
 
 module.exports = async function handler(req, res) {
   try {
+    if (rejectUntrustedRequest(req, res)) {
+      return;
+    }
+    setCorsHeaders(req, res);
+
     if (req.method === "OPTIONS") {
-      setCorsHeaders(res);
       res.statusCode = 204;
       res.end();
       return;

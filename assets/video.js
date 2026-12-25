@@ -139,6 +139,7 @@
       downloadReady: "原视频已下载到浏览器临时资源。",
       downloadPending: "原视频尚未下载；使用编辑或导出功能时会自动下载。",
       downloadBlocked: "无法下载原视频。请确认视频地址允许跨域访问，或改用本地文件导入。",
+      fileTooLarge: "原视频过大，浏览器无法在内存中处理；请直接点击“下载原视频”保存。",
       remotePreview: "远程预览",
       localSource: "本地文件",
       tempBlobPath: "临时 Blob 路径",
@@ -266,6 +267,7 @@
       downloadReady: "Original video downloaded into a temporary browser resource.",
       downloadPending: "Original video is not downloaded yet. Editing or export will download it automatically.",
       downloadBlocked: "Could not download the original video. Confirm the video URL allows cross-origin access, or import a local file instead.",
+      fileTooLarge: "The original video is too large to process in browser memory. Use Download original instead.",
       remotePreview: "Remote preview",
       localSource: "Local file",
       tempBlobPath: "Temporary Blob path",
@@ -1472,6 +1474,18 @@
     };
   }
 
+  function isProxyMediaUrl(url) {
+    try {
+      const parsed = new URL(url, window.location.href);
+      if (parsed.origin === window.location.origin) {
+        return true;
+      }
+      return Boolean(parsed.searchParams.get("url"));
+    } catch (error) {
+      return false;
+    }
+  }
+
   function loadRemotePreview(url, label) {
     clearObjectUrl();
     file = null;
@@ -1485,7 +1499,12 @@
     playerBar.hidden = false;
     previewEmpty.hidden = false;
     previewEmpty.textContent = text("previewEmpty");
-    video.removeAttribute("crossorigin");
+    const proxyLike = isProxyMediaUrl(url);
+    if (proxyLike) {
+      video.setAttribute("crossorigin", "anonymous");
+    } else {
+      video.removeAttribute("crossorigin");
+    }
     video.src = url;
     video.muted = false;
     resetPlaybackState();
@@ -1543,7 +1562,16 @@
         throw new Error(`${text("downloadBlocked")} (${response.status})`);
       }
 
+      const maxRemoteBytes = 500 * 1024 * 1024;
+      const declaredSize = Number(response.headers.get("content-length")) || 0;
+      if (declaredSize > maxRemoteBytes) {
+        throw new Error(text("fileTooLarge"));
+      }
+
       const blob = await response.blob();
+      if (blob.size > maxRemoteBytes) {
+        throw new Error(text("fileTooLarge"));
+      }
       file = new File([blob], sourceName || getUrlFileName(remoteUrl), {
         type: blob.type || "video/mp4",
       });

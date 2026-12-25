@@ -1,9 +1,18 @@
-import { DOUYIN_FEED_HEADERS, DOUYIN_SHARE_HEADERS, firstUrl, sanitizeTitle } from "../shared.js";
+import {
+  DOUYIN_FEED_HEADERS,
+  DOUYIN_SHARE_HEADERS,
+  allUrls,
+  fetchJsonWithRedirects,
+  fetchTextWithRedirects,
+  firstUrl,
+  sanitizeTitle,
+} from "../shared.js";
 
 const FEED_ENDPOINTS = [
   "https://aweme.snssdk.com/aweme/v1/feed/",
   "https://api.amemv.com/aweme/v1/feed/",
 ];
+const FEED_HOST_PATTERN = /(?:^|\.)(?:snssdk\.com|amemv\.com)$/i;
 
 export function isDouyinUrl(url) {
   try {
@@ -17,15 +26,34 @@ export function isDouyinUrl(url) {
   }
 }
 
-function videoIdFromUrl(url) {
-  const parsed = new URL(url);
-  const parts = parsed.pathname.split("/").filter(Boolean);
-  const marker = parts.findIndex((part) => part === "video" || part === "note");
-  if (marker >= 0 && parts[marker + 1]) {
-    return parts[marker + 1];
+function isDouyinApiUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && FEED_HOST_PATTERN.test(parsed.hostname.toLowerCase());
+  } catch (error) {
+    return false;
   }
-  const numeric = parts.filter((part) => /^\d{8,}$/.test(part));
-  return numeric[numeric.length - 1] || parts[parts.length - 1] || "";
+}
+
+export function videoIdFromUrl(url) {
+  try {
+    const parsed = new URL(url);
+    const queryId = parsed.searchParams.get("modal_id")
+      || parsed.searchParams.get("aweme_id")
+      || parsed.searchParams.get("vid");
+    if (queryId && /^\d{8,}$/.test(queryId)) {
+      return queryId;
+    }
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const marker = parts.findIndex((part) => part === "video" || part === "note" || part === "slides");
+    if (marker >= 0 && parts[marker + 1] && /^\d{8,}$/.test(parts[marker + 1])) {
+      return parts[marker + 1];
+    }
+    const numeric = parts.filter((part) => /^\d{8,}$/.test(part));
+    return numeric[numeric.length - 1] || "";
+  } catch (error) {
+    return "";
+  }
 }
 
 function pickVideoInfo(loaderData) {
@@ -59,6 +87,74 @@ function pickFeedPlayUrl(video) {
     || "";
 }
 
+export function pickFeedItem(list, videoId) {
+  const items = Array.isArray(list) ? list : [];
+  const item = items.find((entry) => String(entry && entry.aweme_id) === String(videoId));
+  if (!item) {
+    throw new Error("抖音 feed 没有返回目标视频");
+  }
+  return item;
+}
+
+function extractAssignedJson(html, marker) {
+  const source = String(html || "");
+  const markerIndex = source.indexOf(marker);
+  if (markerIndex < 0) {
+    return "";
+  }
+  const start = source.indexOf("{", markerIndex + marker.length);
+  if (start < 0) {
+    return "";
+  }
+
+  let depth = 0;
+  let inString = false;
+  let quote = "";
+  let escaped = false;
+  for (let index = start; index < source.length; index += 1) {
+    const char = source[index];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === "\\") {
+        escaped = true;
+        continue;
+      }
+      if (char === quote) {
+        inString = false;
+        quote = "";
+      }
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      inString = true;
+      quote = char;
+      continue;
+    }
+    if (char === "{") {
+      depth += 1;
+      continue;
+    }
+    if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return source.slice(start, index + 1);
+      }
+    }
+  }
+  return "";
+}
+
+export function parseRouterData(html) {
+  const raw = extractAssignedJson(html, "window._ROUTER_DATA");
+  if (!raw) {
+    throw new Error("从抖音 HTML 中解析视频信息失败");
+  }
+  return JSON.parse(raw);
+}
+
 async function resolveByFeed(videoId) {
   let lastError = null;
   for (const endpoint of FEED_ENDPOINTS) {
@@ -66,15 +162,16 @@ async function resolveByFeed(videoId) {
       const feedUrl = new URL(endpoint);
       feedUrl.searchParams.set("aweme_id", videoId);
       feedUrl.searchParams.set("aid", "1128");
-      const response = await fetch(feedUrl.href, { headers: DOUYIN_FEED_HEADERS });
+      const { response, data: payload } = await fetchJsonWithRedirects(feedUrl.href, {
+        headers: DOUYIN_FEED_HEADERS,
+      }, isDouyinApiUrl, 12000);
       if (!response.ok) {
         throw new Error(`抖音 feed 请求失败：${response.status}`);
       }
-      const payload = await response.json();
-      const list = Array.isArray(payload.aweme_list) ? payload.aweme_list : [];
-      const item = list.find((entry) => String(entry && entry.aweme_id) === String(videoId)) || list[0];
+      const list = Array.isArray(payload && payload.aweme_list) ? payload.aweme_list : [];
+      const item = pickFeedItem(list, videoId);
       const playUrl = pickFeedPlayUrl(item && item.video);
-      if (!item || !playUrl) {
+      if (!playUrl) {
         throw new Error("抖音 feed 没有返回可下载的视频地址");
       }
       return {
@@ -91,18 +188,13 @@ async function resolveByFeed(videoId) {
 }
 
 async function resolveBySharePage(videoId) {
-  const response = await fetch(`https://www.iesdouyin.com/share/video/${videoId}`, {
+  const { response, data: html } = await fetchTextWithRedirects(`https://www.iesdouyin.com/share/video/${videoId}`, {
     headers: DOUYIN_SHARE_HEADERS,
-  });
+  }, isDouyinUrl, 12000);
   if (!response.ok) {
     throw new Error(`抖音视频页请求失败：${response.status}`);
   }
-  const html = await response.text();
-  const match = html.match(/window\._ROUTER_DATA\s*=\s*(.*?)<\/script>/s);
-  if (!match || !match[1]) {
-    throw new Error("从抖音 HTML 中解析视频信息失败");
-  }
-  const routerData = JSON.parse(match[1].trim());
+  const routerData = parseRouterData(html);
   const info = pickVideoInfo(routerData.loaderData);
   const item = info && info.item_list && info.item_list[0];
   const playUrl = item && item.video && item.video.play_addr
@@ -120,18 +212,17 @@ async function resolveBySharePage(videoId) {
 }
 
 export async function resolveDouyinShare(shareText) {
-  const inputUrl = firstUrl(shareText);
+  const inputUrl = allUrls(shareText).find((item) => isDouyinUrl(item)) || firstUrl(shareText);
   if (!inputUrl || !isDouyinUrl(inputUrl)) {
     throw new Error("未找到有效的抖音分享链接");
   }
-  const shareResponse = await fetch(inputUrl, {
+  const { response: shareResponse } = await fetchTextWithRedirects(inputUrl, {
     headers: DOUYIN_SHARE_HEADERS,
-    redirect: "follow",
-  });
+  }, isDouyinUrl, 12000);
   if (!shareResponse.ok) {
     throw new Error(`抖音分享链接请求失败：${shareResponse.status}`);
   }
-  const videoId = videoIdFromUrl(shareResponse.url);
+  const videoId = videoIdFromUrl(shareResponse.url) || videoIdFromUrl(inputUrl);
   if (!videoId) {
     throw new Error("无法从抖音跳转链接中提取视频 ID");
   }

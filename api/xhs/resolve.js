@@ -1,5 +1,16 @@
 const fs = require("fs");
 const path = require("path");
+const {
+  getRequestOrigin,
+  setCorsHeaders,
+  rejectUntrustedRequest,
+  readJsonBody,
+  fetchTextSafe,
+  openStreamSafe,
+  isAllowedVideoContentType,
+  sanitizeFilename,
+  pipeVideoResponse,
+} = require("../video/http");
 
 const HEADERS = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -15,26 +26,11 @@ const XHS_VIDEO_HOST_PATTERN = /(?:^|\.)xhscdn\.com$|(?:^|\.)(?:xiaohongshu|redn
 const FETCH_TIMEOUT_MS = 12000;
 const CONFIG_PATH = path.resolve(process.cwd(), ".video-resolver-env.json");
 
-function setCorsHeaders(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Range");
-  res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Type");
-}
-
 function sendJson(res, statusCode, payload) {
   res.statusCode = statusCode;
-  setCorsHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.end(JSON.stringify(payload));
-}
-
-function getRequestOrigin(req) {
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
-  const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host || "");
-  const proto = req.headers["x-forwarded-proto"] || (isLocalHost ? "http" : "https");
-  return host ? `${proto}://${host}` : "";
 }
 
 function getFirstUrl(text) {
@@ -299,8 +295,10 @@ function parseXhsNoteHtml(html, pageUrl, noteId) {
   const state = getInitialState(html);
   const note = findNote(state, noteId);
   const resolvedId = (note && (note.noteId || note.id)) || noteId || "";
-  const videoUrl = pickStreamUrl(note && note.video) || extractFallbackVideoUrl(html);
   const isImageNote = Boolean(note && !note.video && Array.isArray(note.imageList) && note.imageList.length);
+  const videoUrl = isImageNote
+    ? ""
+    : (pickStreamUrl(note && note.video) || extractFallbackVideoUrl(html));
   const author = note && note.user
     ? (note.user.nickname || note.user.nickName || note.user.name || "")
     : "";
@@ -319,32 +317,18 @@ function parseXhsNoteHtml(html, pageUrl, noteId) {
 }
 
 async function fetchPage(url) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const { response, data: html } = await fetchTextSafe(url, {
+    headers: HEADERS,
+  }, isXhsUrl, FETCH_TIMEOUT_MS);
 
-  try {
-    const response = await fetch(url, {
-      headers: HEADERS,
-      redirect: "follow",
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      throw new Error(`小红书页面请求失败：${response.status}`);
-    }
-
-    return {
-      url: response.url,
-      html: await response.text(),
-    };
-  } catch (error) {
-    if (error && error.name === "AbortError") {
-      throw new Error("小红书页面请求超时");
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeout);
+  if (!response.ok) {
+    throw new Error(`小红书页面请求失败：${response.status}`);
   }
+
+  return {
+    url: response.url,
+    html,
+  };
 }
 
 async function resolveXhsShare(shareText) {
@@ -391,23 +375,10 @@ async function resolveXhsShare(shareText) {
   };
 }
 
-async function readJsonBody(req) {
-  const chunks = [];
-  for await (const chunk of req) {
-    chunks.push(chunk);
-  }
-
-  if (!chunks.length) {
-    return {};
-  }
-
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-}
-
 async function proxyDownload(req, res) {
   const requestUrl = new URL(req.url, getRequestOrigin(req) || "http://localhost");
   const target = requestUrl.searchParams.get("url");
-  const filename = sanitizeTitle(requestUrl.searchParams.get("filename"), "xhs-video") + ".mp4";
+  const filename = sanitizeFilename(requestUrl.searchParams.get("filename"), "xhs-video") + ".mp4";
 
   if (!target || !/^https?:\/\//i.test(target)) {
     sendJson(res, 400, {
@@ -431,71 +402,83 @@ async function proxyDownload(req, res) {
     return;
   }
 
-  const headers = {
-    ...HEADERS,
-    "Accept": "*/*",
-    "Accept-Encoding": "identity",
+  const controller = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) {
+      controller.abort();
+    }
   };
-  const range = req.headers.range;
-  if (range) {
-    headers.Range = range;
-  }
+  res.on("close", onClose);
 
-  const upstream = await fetch(target, {
-    headers,
-    redirect: "follow",
-  });
-
-  if (!upstream.ok || !upstream.body) {
-    sendJson(res, upstream.status || 502, {
-      status: "error",
-      error: `视频下载失败：${upstream.status}`,
-    });
-    return;
-  }
-
-  res.statusCode = upstream.status;
-  setCorsHeaders(res);
-  res.setHeader("Content-Type", upstream.headers.get("content-type") || "video/mp4");
-  res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(filename)}"`);
-  res.setHeader("Cache-Control", "no-store");
-  ["content-length", "content-range", "accept-ranges"].forEach((name) => {
-    const value = upstream.headers.get(name);
-    if (value) {
-      res.setHeader(name, value);
-    }
-  });
-
-  if (typeof upstream.body.pipe === "function") {
-    upstream.body.pipe(res);
-    return;
-  }
-
-  const reader = upstream.body.getReader();
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) {
-        break;
-      }
-      res.write(Buffer.from(value));
+    const headers = {
+      ...HEADERS,
+      "Accept": "*/*",
+      "Accept-Encoding": "identity",
+    };
+    if (req.headers.range) {
+      headers.Range = req.headers.range;
     }
-    res.end();
+
+    const { response: upstream, cleanup } = await openStreamSafe(target, {
+      headers,
+    }, (value) => {
+      try {
+        return isXhsVideoHost(new URL(value).hostname);
+      } catch (error) {
+        return false;
+      }
+    }, 30000, controller.signal);
+
+    try {
+      if (!upstream.ok || !upstream.body) {
+        sendJson(res, upstream.status || 502, {
+          status: "error",
+          error: `视频下载失败：${upstream.status}`,
+        });
+        return;
+      }
+
+      if (!isAllowedVideoContentType(upstream.headers.get("content-type"))) {
+        sendJson(res, 502, {
+          status: "error",
+          error: "上游返回的不是视频内容",
+        });
+        return;
+      }
+
+      await pipeVideoResponse(req, res, upstream, filename);
+    } finally {
+      cleanup();
+    }
   } catch (error) {
-    res.destroy(error);
+    if (!res.headersSent) {
+      sendJson(res, 502, {
+        status: "error",
+        error: error && error.message ? error.message : "视频下载失败",
+      });
+    } else {
+      res.destroy(error);
+    }
+  } finally {
+    res.off("close", onClose);
   }
 }
 
 module.exports = async function handler(req, res) {
   try {
+    if (rejectUntrustedRequest(req, res)) {
+      return;
+    }
+    setCorsHeaders(req, res);
+
     if (req.method === "OPTIONS") {
-      setCorsHeaders(res);
       res.statusCode = 204;
       res.end();
       return;
     }
 
-    if (req.method === "GET") {
+    if (req.method === "GET" || req.method === "HEAD") {
       await proxyDownload(req, res);
       return;
     }
@@ -523,7 +506,7 @@ module.exports = async function handler(req, res) {
       usage_tip: "download_url 是小红书视频直链；proxy_url 可用于同源下载和浏览器预览。",
     });
   } catch (error) {
-    sendJson(res, 500, {
+    sendJson(res, error && error.statusCode ? error.statusCode : 500, {
       status: "error",
       error: error && error.message ? error.message : "获取小红书视频下载链接失败",
     });
@@ -536,3 +519,4 @@ module.exports.pickStreamUrl = pickStreamUrl;
 module.exports.isXhsUrl = isXhsUrl;
 module.exports.getNoteId = getNoteId;
 module.exports.extractAssignedJson = extractAssignedJson;
+module.exports.getRequestOrigin = getRequestOrigin;

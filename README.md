@@ -47,7 +47,7 @@ node scripts/video-resolver-server.cjs
 - 默认监听 `127.0.0.1:8024`，浏览器打开 `http://127.0.0.1:8024/video/`。
 - 需要 Node.js 18+（推荐 LTS）。仓库已有本地服务时不需要重新 clone。
 - 端口被占用时会自动向后顺延，以终端打印的地址为准；也可以显式指定：`PORT=8030 node scripts/video-resolver-server.cjs`。
-- Windows 可直接双击 `scripts/start-video-preview.cmd`，它会以局域网模式启动（见“手机访问”）。
+- Windows 可双击 `scripts/start-video-preview.cmd` 启动本机预览；需要手机局域网访问时运行 `scripts\start-video-preview.cmd lan`（见“手机访问”）。
 - 如果本机必须通过代理访问外网，启动时加上环境变量 `NODE_USE_ENV_PROXY=1`（Node 22+），例如：
 
 ```bash
@@ -114,7 +114,7 @@ NODE_USE_ENV_PROXY=1 node scripts/video-resolver-server.cjs
 
 ### 4. 手机访问
 
-- **同一 Wi-Fi 局域网**：运行 `node scripts/video-resolver-server.cjs --lan`（或 `HOST=0.0.0.0 node scripts/video-resolver-server.cjs`，Windows 双击 `scripts/start-video-preview.cmd`）。终端会打印 `Phone / LAN` 地址，例如 `http://192.168.1.50:8024/video/`，手机连同一个 Wi-Fi 用浏览器打开即可解析和下载。首次运行需要在系统防火墙中允许 Node.js 入站访问。
+- **同一 Wi-Fi 局域网**：运行 `node scripts/video-resolver-server.cjs --lan`（或 `HOST=0.0.0.0 node scripts/video-resolver-server.cjs`，Windows 运行 `scripts\start-video-preview.cmd lan`）。终端会打印 `Phone / LAN` 地址，例如 `http://192.168.1.50:8024/video/`，手机连同一个 Wi-Fi 用浏览器打开即可解析和下载。首次运行需要在系统防火墙中允许 Node.js 入站访问；请只在可信 Wi-Fi 下开启，服务只暴露 `video/` 与 `assets/` 静态目录。
 - **任意网络（线上使用）**：部署 `workers/video-resolver`，把地址填入 `assets/video-resolver-config.js` 的 `PUBLIC_VIDEO_RESOLVER` 并发布静态站；之后手机打开 `https://wk1995.github.io/video/` 即可。部署步骤见 `workers/video-resolver/README.md`。
 - 手机端解析后直接点 **下载原视频** 即可保存；预览和导出大视频建议在电脑上操作。
 

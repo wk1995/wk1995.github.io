@@ -2,9 +2,12 @@ import {
   DOUYIN_FEED_HEADERS,
   WECHAT_HEADERS,
   XHS_HEADERS,
-  allowedOrigin,
   corsHeaders,
+  isAllowedVideoContentType,
   json,
+  openStreamWithRedirects,
+  resolveRequestOrigin,
+  sanitizeFilename,
 } from "./shared.js";
 import { resolvePlatform } from "./platforms.js";
 import { buildChannelsBookmarklet } from "./platforms/wechat.js";
@@ -12,6 +15,9 @@ import { buildChannelsBookmarklet } from "./platforms/wechat.js";
 const DOUYIN_HOST_PATTERN = /(?:^|\.)(?:douyinvod\.com|douyin\.com|iesdouyin\.com|snssdk\.com|amemv\.com|zjcdn\.com|bytecdn\.cn|ibyteimg\.com|zcidclink\.com)$/i;
 const XHS_HOST_PATTERN = /(?:^|\.)(?:xhscdn\.com|xiaohongshu\.com|rednote\.com)$/i;
 const WECHAT_HOST_PATTERN = /(?:^|\.)(?:mpvideo\.qpic\.cn|vweixinf\.tc\.qq\.com|vv\.video\.qq\.com|video\.qq\.com|finder\.video\.qq\.com|channels\.weixin\.qq\.com)$/i;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 120;
+const rateBuckets = new Map();
 
 function proxyProfile(value) {
   try {
@@ -50,7 +56,27 @@ function proxyProfile(value) {
   }
 }
 
-async function proxyVideo(request, url, origin) {
+function isRateLimited(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const now = Date.now();
+  const bucket = (rateBuckets.get(ip) || []).filter((stamp) => now - stamp < RATE_LIMIT_WINDOW_MS);
+  if (bucket.length >= RATE_LIMIT_MAX_REQUESTS) {
+    rateBuckets.set(ip, bucket);
+    return true;
+  }
+  bucket.push(now);
+  rateBuckets.set(ip, bucket);
+  if (rateBuckets.size > 5000) {
+    for (const [key, stamps] of rateBuckets) {
+      if (!stamps.some((stamp) => now - stamp < RATE_LIMIT_WINDOW_MS)) {
+        rateBuckets.delete(key);
+      }
+    }
+  }
+  return false;
+}
+
+async function proxyVideo(request, requestUrl, url, origin) {
   const profile = proxyProfile(url);
   if (!profile) {
     return json({ status: "error", error: "视频地址不在允许的资源域名内" }, 400, origin);
@@ -63,7 +89,20 @@ async function proxyVideo(request, url, origin) {
   if (range) {
     headers.Range = range;
   }
-  const upstream = await fetch(url, { headers, redirect: "follow" });
+
+  const upstream = await openStreamWithRedirects(url, {
+    headers,
+  }, (candidate) => Boolean(proxyProfile(candidate)), 30000);
+
+  if (!upstream.ok || !upstream.body) {
+    return json({ status: "error", error: `视频下载失败：${upstream.status}` }, upstream.status || 502, origin);
+  }
+
+  if (!isAllowedVideoContentType(upstream.headers.get("content-type"))) {
+    return json({ status: "error", error: "上游返回的不是视频内容" }, 502, origin);
+  }
+
+  const filename = sanitizeFilename(requestUrl.searchParams.get("filename"), "video") + ".mp4";
   const responseHeaders = corsHeaders(origin);
   ["content-type", "content-length", "content-range", "accept-ranges"].forEach((name) => {
     const value = upstream.headers.get(name);
@@ -71,7 +110,10 @@ async function proxyVideo(request, url, origin) {
       responseHeaders[name] = value;
     }
   });
+  responseHeaders["Content-Disposition"] = `attachment; filename="${encodeURIComponent(filename)}"`;
   responseHeaders["Cache-Control"] = "no-store";
+  responseHeaders["X-Content-Type-Options"] = "nosniff";
+
   return new Response(upstream.body, {
     status: upstream.status,
     headers: responseHeaders,
@@ -79,6 +121,9 @@ async function proxyVideo(request, url, origin) {
 }
 
 function attachProxyUrl(requestUrl, candidate, index, platform) {
+  if (!proxyProfile(candidate.download_url)) {
+    return candidate;
+  }
   const proxyUrl = new URL(requestUrl.origin);
   proxyUrl.searchParams.set("url", candidate.download_url);
   proxyUrl.searchParams.set("filename", candidate.video_id || `${platform}-video-${index + 1}`);
@@ -90,18 +135,21 @@ function attachProxyUrl(requestUrl, candidate, index, platform) {
 
 export default {
   async fetch(request, env) {
-    const origin = allowedOrigin(request, env);
+    const origin = resolveRequestOrigin(request, env);
     if (!origin) {
       return json({ status: "error", error: "来源站点未授权" }, 403, "https://wk1995.github.io");
     }
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
+    if (isRateLimited(request)) {
+      return json({ status: "error", error: "请求过于频繁，请稍后再试" }, 429, origin);
+    }
 
     const requestUrl = new URL(request.url);
     try {
-      if (request.method === "GET" && requestUrl.searchParams.get("url")) {
-        return await proxyVideo(request, requestUrl.searchParams.get("url"), origin);
+      if ((request.method === "GET" || request.method === "HEAD") && requestUrl.searchParams.get("url")) {
+        return await proxyVideo(request, requestUrl, requestUrl.searchParams.get("url"), origin);
       }
       if (request.method !== "POST") {
         return json({ status: "error", error: "Method Not Allowed" }, 405, origin);

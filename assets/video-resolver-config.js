@@ -4,7 +4,12 @@
   // 留空时公网页面仍会提示解析环境未就绪；本地预览继续走 /api/* 接口。
   var PUBLIC_VIDEO_RESOLVER = "";
   var host = window.location.hostname;
-  var isLocal = host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+  var isPrivateIpv4 = /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|127\.)/.test(host);
+  var isLocal = host === "localhost"
+    || host === "127.0.0.1"
+    || host === "[::1]"
+    || host === "::1"
+    || isPrivateIpv4;
   if (!isLocal && PUBLIC_VIDEO_RESOLVER) {
     window.WK_VIDEO_RESOLVER = window.WK_VIDEO_RESOLVER || PUBLIC_VIDEO_RESOLVER;
     window.WK_DOUYIN_RESOLVER = window.WK_DOUYIN_RESOLVER || PUBLIC_VIDEO_RESOLVER;

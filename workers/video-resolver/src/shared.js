@@ -38,6 +38,11 @@ export function sanitizeTitle(title, fallback) {
   return value.replace(/[\\/:*?"<>|]/g, "_").slice(0, 120) || fallback || "video";
 }
 
+export function sanitizeFilename(value, fallback) {
+  const base = String(value || fallback || "video").trim();
+  return base.replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 120) || fallback || "video";
+}
+
 export function decodeEscapedText(value) {
   return String(value || "")
     .replace(/\\u0026/g, "&")
@@ -48,34 +53,125 @@ export function decodeEscapedText(value) {
     .replace(/&#39;/g, "'");
 }
 
-export async function fetchWithTimeout(url, options, timeoutMs = 12000) {
+function isRedirectStatus(status) {
+  return [301, 302, 303, 307, 308].includes(status);
+}
+
+async function fetchWithRedirects(url, options, isAllowedUrl, timeoutMs, readMode) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
   try {
-    return await fetch(url, {
-      ...options,
-      signal: controller.signal,
-    });
+    let current = new URL(url).href;
+    let response = null;
+
+    for (let hop = 0; hop <= 5; hop += 1) {
+      if (!isAllowedUrl(current)) {
+        throw new Error("目标地址不在允许的域名内");
+      }
+      response = await fetch(current, {
+        ...options,
+        redirect: "manual",
+        signal: controller.signal,
+      });
+      if (!isRedirectStatus(response.status)) {
+        break;
+      }
+      const location = response.headers.get("location");
+      if (!location) {
+        break;
+      }
+      const next = new URL(location, current).href;
+      if (!isAllowedUrl(next)) {
+        throw new Error("重定向目标不在允许的域名内");
+      }
+      current = next;
+      response = null;
+    }
+
+    if (!response || isRedirectStatus(response.status)) {
+      throw new Error("重定向次数过多");
+    }
+
+    if (readMode === "text") {
+      return { response, data: await response.text() };
+    }
+    if (readMode === "json") {
+      return { response, data: await response.json() };
+    }
+    return { response, data: null };
   } catch (error) {
     if (error && error.name === "AbortError") {
       throw new Error("目标页面请求超时");
     }
     throw error;
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(timer);
   }
 }
 
-export function allowedOrigin(request, env) {
-  const origin = request.headers.get("Origin") || "";
-  const allowed = String(env.ALLOWED_ORIGINS || "https://wk1995.github.io")
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-  if (!origin) {
-    return allowed[0] || "*";
+export function fetchTextWithRedirects(url, options, isAllowedUrl, timeoutMs = 12000) {
+  return fetchWithRedirects(url, options, isAllowedUrl, timeoutMs, "text");
+}
+
+export function fetchJsonWithRedirects(url, options, isAllowedUrl, timeoutMs = 12000) {
+  return fetchWithRedirects(url, options, isAllowedUrl, timeoutMs, "json");
+}
+
+export async function openStreamWithRedirects(url, options, isAllowedUrl, timeoutMs = 30000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    let current = new URL(url).href;
+    let response = null;
+
+    for (let hop = 0; hop <= 5; hop += 1) {
+      if (!isAllowedUrl(current)) {
+        throw new Error("目标地址不在允许的域名内");
+      }
+      response = await fetch(current, {
+        ...options,
+        redirect: "manual",
+        signal: controller.signal,
+      });
+      if (!isRedirectStatus(response.status)) {
+        break;
+      }
+      const location = response.headers.get("location");
+      if (!location) {
+        break;
+      }
+      const next = new URL(location, current).href;
+      if (!isAllowedUrl(next)) {
+        throw new Error("重定向目标不在允许的域名内");
+      }
+      current = next;
+      response = null;
+    }
+
+    if (!response || isRedirectStatus(response.status)) {
+      throw new Error("重定向次数过多");
+    }
+    return response;
+  } catch (error) {
+    if (error && error.name === "AbortError") {
+      throw new Error("目标页面请求超时");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
-  return allowed.includes(origin) ? origin : "";
+}
+
+export function isAllowedVideoContentType(value) {
+  const type = String(value || "").split(";")[0].trim().toLowerCase();
+  if (!type) {
+    return true;
+  }
+  return type.startsWith("video/")
+    || type === "application/octet-stream"
+    || type === "binary/octet-stream";
 }
 
 export function corsHeaders(origin) {
@@ -83,9 +179,34 @@ export function corsHeaders(origin) {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Range",
-    "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, Content-Type",
+    "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, Content-Type, Content-Disposition",
     Vary: "Origin",
   };
+}
+
+export function allowedOrigins(env) {
+  return String(env.ALLOWED_ORIGINS || "https://wk1995.github.io")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+export function resolveRequestOrigin(request, env) {
+  const allowed = allowedOrigins(env);
+  const originHeader = request.headers.get("Origin");
+  if (originHeader) {
+    return allowed.includes(originHeader) ? originHeader : "";
+  }
+  const referer = request.headers.get("Referer");
+  if (referer) {
+    try {
+      const origin = new URL(referer).origin;
+      return allowed.includes(origin) ? origin : "";
+    } catch (error) {
+      return "";
+    }
+  }
+  return "";
 }
 
 export function json(payload, status, origin) {
@@ -95,6 +216,7 @@ export function json(payload, status, origin) {
       ...corsHeaders(origin),
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

@@ -1,5 +1,7 @@
 const assert = require("assert");
+const fs = require("fs");
 const path = require("path");
+const vm = require("vm");
 const { pathToFileURL } = require("url");
 
 const xhs = require("../api/xhs/resolve");
@@ -162,6 +164,127 @@ async function main() {
     headers: { Origin: "https://evil.example" },
   }), env);
   assert.strictEqual(rejected.status, 403);
+
+  // 安全与健壮性：图文笔记不回退推荐流视频
+  const imageWithRecommendHtml = buildStateHtml({
+    note: {
+      noteDetailMap: {
+        img2: { note: { noteId: "img2", imageList: [{ url: "a.jpg" }] } },
+      },
+    },
+  }).replace("</body>", '<script>var recommend={"masterUrl":"https://sns-video-bd.xhscdn.com/recommend.mp4"};</script></body>');
+  assert.strictEqual(xhs.parseXhsNoteHtml(imageWithRecommendHtml, "https://www.xiaohongshu.com/explore/img2", "img2").videoUrl, "");
+  assert.strictEqual(workerXhs.parseXhsNoteHtml(imageWithRecommendHtml, "https://www.xiaohongshu.com/explore/img2", "img2").videoUrl, "");
+
+  // 抖音：严格匹配 aweme_id、数字 ID 与分号结尾的 ROUTER_DATA
+  const douyin = require("../api/douyin/resolve");
+  assert.strictEqual(douyin.getVideoIdFromUrl("https://www.douyin.com/video/notanid"), "");
+  assert.strictEqual(douyin.getVideoIdFromUrl("https://www.douyin.com/video/7696849558059355402"), "7696849558059355402");
+  assert.throws(() => douyin.pickFeedItem([{ aweme_id: "11111111" }], "22222222"));
+  const routerHtml = '<script>window._ROUTER_DATA = {"loaderData":{"video_(id)/page":{"videoInfoRes":{"item_list":[{"desc":"x","video":{"play_addr":{"url_list":["https://v.douyin.com/a"]}}}]}}}};</script>';
+  assert.ok(JSON.stringify(douyin.parseRouterData(routerHtml)).includes("item_list"));
+  const workerDouyin = await workerModule("platforms/douyin.js");
+  assert.strictEqual(workerDouyin.videoIdFromUrl("https://www.douyin.com/video/notanid"), "");
+  assert.throws(() => workerDouyin.pickFeedItem([{ aweme_id: "11111111" }], "22222222"));
+  assert.ok(JSON.stringify(workerDouyin.parseRouterData(routerHtml)).includes("item_list"));
+
+  // 微信书签正则转义双端一致
+  const nodeBookmarklet = decodeURIComponent(wechat.buildChannelsBookmarklet().slice("javascript:".length));
+  const workerBookmarklet = decodeURIComponent(workerWechat.buildChannelsBookmarklet().slice("javascript:".length));
+  assert.ok(nodeBookmarklet.includes("stodownload|\\.mp4"));
+  assert.ok(!nodeBookmarklet.includes("stodownload|\\\\.mp4"));
+  assert.ok(workerBookmarklet.includes("stodownload|\\.mp4"));
+
+  // 非微信域名的直链不附带不可用的代理地址
+  assert.strictEqual(wechat.isProxyAllowedTarget("https://example.com/foo.mp4"), false);
+  assert.strictEqual(wechat.isProxyAllowedTarget("https://mpvideo.qpic.cn/x.mp4"), true);
+  const nonWechatDirect = await wechat.resolveWechatArticle("https://example.com/foo.mp4");
+  assert.strictEqual(nonWechatDirect.candidates.length, 1);
+  assert.strictEqual(nonWechatDirect.candidates[0].proxy_url, undefined);
+
+  // 本地请求来源与内容类型校验
+  const httpHelpers = require("../api/video/http");
+  assert.strictEqual(httpHelpers.getRequestOrigin({ headers: { host: "192.168.1.50:8024" }, socket: {} }), "http://192.168.1.50:8024");
+  assert.strictEqual(httpHelpers.getRequestOrigin({ headers: { host: "example.com", "x-forwarded-proto": "https" }, socket: {} }), "https://example.com");
+  assert.strictEqual(httpHelpers.isTrustedOrigin({ headers: { host: "192.168.1.50:8024" } }, "http://192.168.1.50:8024"), true);
+  assert.strictEqual(httpHelpers.isTrustedOrigin({ headers: { host: "127.0.0.1:8024" } }, "https://evil.example"), false);
+  assert.strictEqual(httpHelpers.isAllowedVideoContentType("text/html"), false);
+  assert.strictEqual(httpHelpers.isAllowedVideoContentType("video/mp4"), true);
+  await assert.rejects(
+    httpHelpers.readJsonBody({ [Symbol.asyncIterator]: async function* () { yield Buffer.alloc(70000); } }),
+    (error) => error.statusCode === 413
+  );
+
+  // 本地服务静态文件边界与畸形 URL
+  const serverModule = require("../scripts/video-resolver-server.cjs");
+  assert.strictEqual(serverModule.resolveStaticPath("/%E0%A4%A").status, 400);
+  assert.strictEqual(serverModule.resolveStaticPath("/.video-resolver-env.json").status, 403);
+  assert.strictEqual(serverModule.resolveStaticPath("/scripts/test_apps_api.js").status, 404);
+  assert.strictEqual(serverModule.resolveStaticPath("/..%2f..%2fsecret.txt").status, 403);
+  assert.ok(serverModule.resolveStaticPath("/video/index.html").filePath.endsWith(path.join("video", "index.html")));
+
+  // 前端配置：私网地址保持走本地 API
+  const configSource = fs.readFileSync(path.resolve(__dirname, "..", "assets", "video-resolver-config.js"), "utf8")
+    .replace('var PUBLIC_VIDEO_RESOLVER = "";', 'var PUBLIC_VIDEO_RESOLVER = "https://worker.example";');
+  function runConfig(hostname) {
+    const sandbox = { window: { location: { hostname } } };
+    vm.runInNewContext(configSource, sandbox);
+    return sandbox.window;
+  }
+  assert.strictEqual(runConfig("192.168.1.50").WK_VIDEO_RESOLVER, undefined);
+  assert.strictEqual(runConfig("localhost").WK_VIDEO_RESOLVER, undefined);
+  assert.strictEqual(runConfig("wk1995.github.io").WK_VIDEO_RESOLVER, "https://worker.example");
+
+  // 本地服务集成：拒绝跨站来源、畸形 URL 不崩溃
+  const realFetch = global.fetch;
+  const testServer = serverModule.createServer();
+  await new Promise((resolve) => testServer.listen(0, "127.0.0.1", resolve));
+  const testPort = testServer.address().port;
+  try {
+    const crossSite = await realFetch(`http://127.0.0.1:${testPort}/api/video/env?platform=video`, {
+      headers: { Origin: "https://evil.example" },
+    });
+    assert.strictEqual(crossSite.status, 403);
+    const malformed = await realFetch(`http://127.0.0.1:${testPort}/%E0%A4%A`);
+    assert.strictEqual(malformed.status, 400);
+    const page = await realFetch(`http://127.0.0.1:${testPort}/video/`);
+    assert.strictEqual(page.status, 200);
+  } finally {
+    await new Promise((resolve) => testServer.close(resolve));
+  }
+
+  // Worker 代理：拒绝 HTML 透传、带下载头，无来源拒绝
+  const originalFetch = global.fetch;
+  try {
+    global.fetch = async () => new Response("<html>bad</html>", {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    });
+    const htmlProxy = await workerEntry.fetch(new Request("https://resolver.example/?url=https://mpvideo.qpic.cn/x.mp4&filename=test", {
+      method: "GET",
+      headers: { Origin: "https://wk1995.github.io" },
+    }), env);
+    assert.strictEqual(htmlProxy.status, 502);
+
+    global.fetch = async () => new Response(new Uint8Array([1, 2, 3]), {
+      status: 200,
+      headers: { "content-type": "video/mp4", "content-length": "3" },
+    });
+    const videoProxy = await workerEntry.fetch(new Request("https://resolver.example/?url=https://mpvideo.qpic.cn/x.mp4&filename=test", {
+      method: "GET",
+      headers: { Origin: "https://wk1995.github.io" },
+    }), env);
+    assert.strictEqual(videoProxy.status, 200);
+    assert.ok((videoProxy.headers.get("content-disposition") || "").includes("attachment"));
+    assert.strictEqual(videoProxy.headers.get("x-content-type-options"), "nosniff");
+    assert.ok((videoProxy.headers.get("access-control-expose-headers") || "").toLowerCase().includes("content-disposition"));
+  } finally {
+    global.fetch = originalFetch;
+  }
+  const noOrigin = await workerEntry.fetch(new Request("https://resolver.example/?url=https://mpvideo.qpic.cn/x.mp4", {
+    method: "GET",
+  }), env);
+  assert.strictEqual(noOrigin.status, 403);
 
   console.log("video resolver checks passed");
 }

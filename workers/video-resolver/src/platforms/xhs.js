@@ -1,4 +1,4 @@
-import { XHS_HEADERS, allUrls, decodeEscapedText, fetchWithTimeout, sanitizeTitle } from "../shared.js";
+import { XHS_HEADERS, allUrls, decodeEscapedText, fetchTextWithRedirects, sanitizeTitle } from "../shared.js";
 
 const XHS_HOST_PATTERN = /(?:^|\.)(?:xiaohongshu\.com|xhslink\.com|rednote\.com)$/i;
 
@@ -188,8 +188,10 @@ export function parseXhsNoteHtml(html, pageUrl, noteId) {
   const state = parseLooseJson(extractAssignedJson(html, "window.__INITIAL_STATE__"));
   const note = findNote(state, noteId);
   const resolvedId = (note && (note.noteId || note.id)) || noteId || "";
-  const videoUrl = pickStreamUrl(note && note.video) || extractFallbackVideoUrl(html);
   const isImageNote = Boolean(note && !note.video && Array.isArray(note.imageList) && note.imageList.length);
+  const videoUrl = isImageNote
+    ? ""
+    : (pickStreamUrl(note && note.video) || extractFallbackVideoUrl(html));
   const author = note && note.user
     ? (note.user.nickname || note.user.nickName || note.user.name || "")
     : "";
@@ -207,16 +209,15 @@ export function parseXhsNoteHtml(html, pageUrl, noteId) {
 }
 
 async function fetchPage(url) {
-  const response = await fetchWithTimeout(url, {
+  const { response, data: html } = await fetchTextWithRedirects(url, {
     headers: XHS_HEADERS,
-    redirect: "follow",
-  });
+  }, isXhsUrl, 12000);
   if (!response.ok) {
     throw new Error(`小红书页面请求失败：${response.status}`);
   }
   return {
     url: response.url,
-    html: await response.text(),
+    html,
   };
 }
 

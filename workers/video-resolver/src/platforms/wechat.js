@@ -1,7 +1,8 @@
 import {
   WECHAT_HEADERS,
+  allUrls,
   decodeEscapedText,
-  fetchWithTimeout,
+  fetchTextWithRedirects,
   firstUrl,
   sanitizeTitle,
 } from "../shared.js";
@@ -419,7 +420,16 @@ function extractIframeUrls(html, pageUrl) {
   while ((match = wxvPattern.exec(html)) !== null) {
     urls.push(createPlayerUrl(match[0]));
   }
-  return Array.from(new Set(urls.filter(Boolean)));
+  const seen = new Set();
+  return urls.filter(Boolean).filter((url) => {
+    const videoId = getVideoId(url);
+    const key = videoId ? `vid:${videoId}` : url;
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
 }
 
 export function buildChannelsBookmarklet() {
@@ -447,20 +457,19 @@ function extractDirectVideoCandidates(shareText) {
   }));
 }
 
-async function fetchText(url, referer) {
-  const response = await fetchWithTimeout(url, {
+async function fetchText(url, referer, timeoutMs) {
+  const { response, data: html } = await fetchTextWithRedirects(url, {
     headers: {
       ...WECHAT_HEADERS,
       Referer: referer || WECHAT_HEADERS.Referer,
     },
-    redirect: "follow",
-  }, 12000);
+  }, isWechatArticleUrl, timeoutMs || 12000);
   if (!response.ok) {
     throw new Error(`微信公众号页面请求失败：${response.status}`);
   }
   return {
     url: response.url,
-    html: await response.text(),
+    html,
   };
 }
 
@@ -491,7 +500,8 @@ export async function resolveWechatShare(shareText) {
     };
   }
 
-  const inputUrl = firstUrl(shareText);
+  const inputUrl = allUrls(shareText).find((url) => isWechatArticleUrl(url) || isChannelsUrl(url))
+    || firstUrl(shareText);
   if (!inputUrl || (!isWechatArticleUrl(inputUrl) && !isChannelsUrl(inputUrl))) {
     throw new Error("未找到有效的微信公众号文章或视频号链接");
   }
@@ -525,15 +535,25 @@ export async function resolveWechatShare(shareText) {
   const candidates = parsed.candidates.slice();
   const warnings = [];
 
-  for (const iframeUrl of parsed.iframeUrls.slice(0, MAX_IFRAMES)) {
-    try {
-      const iframe = await fetchText(iframeUrl, article.url);
-      const iframeParsed = parseWechatArticleHtml(iframe.html, iframe.url);
-      candidates.push(...iframeParsed.candidates);
-    } catch (error) {
-      warnings.push(`播放器页读取失败：${error.message || iframeUrl}`);
+  const iframeList = parsed.iframeUrls.slice(0, MAX_IFRAMES);
+  const deadline = Date.now() + 20000;
+  let nextIframe = 0;
+
+  async function fetchIframeBatch() {
+    while (nextIframe < iframeList.length && Date.now() < deadline) {
+      const iframeUrl = iframeList[nextIframe];
+      nextIframe += 1;
+      try {
+        const iframe = await fetchText(iframeUrl, article.url, 8000);
+        const iframeParsed = parseWechatArticleHtml(iframe.html, iframe.url);
+        candidates.push(...iframeParsed.candidates);
+      } catch (error) {
+        warnings.push(`播放器页读取失败：${error.message || iframeUrl}`);
+      }
     }
   }
+
+  await Promise.all(Array.from({ length: Math.min(4, iframeList.length) }, fetchIframeBatch));
 
   const resolved = dedupeCandidates(candidates)
     .sort((a, b) => candidateRank(b) - candidateRank(a))
