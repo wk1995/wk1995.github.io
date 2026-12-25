@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-24T15:41:29.398891+00:00",
+  "generated_at": "2026-12-25T07:37:18.110584+00:00",
   "items": [
     {
       "rank": 1,
@@ -15,9 +15,9 @@
         "en": "An AI skill that provides design intelligence for building professional UI/UX across multiple platforms."
       },
       "language": "Python",
-      "stars_total": 169462,
-      "forks_total": 17671,
-      "stars_today": 1267
+      "stars_total": 170643,
+      "forks_total": 17772,
+      "stars_today": 1251
     },
     {
       "rank": 2,
@@ -31,9 +31,9 @@
         "en": "Skills, prompts, and scripts used to build and reproduce Gemini model demos"
       },
       "language": "JavaScript",
-      "stars_total": 9116,
-      "forks_total": 579,
-      "stars_today": 550
+      "stars_total": 9640,
+      "forks_total": 606,
+      "stars_today": 560
     },
     {
       "rank": 3,
@@ -47,9 +47,9 @@
         "en": "Agent Skills for Google products and technologies"
       },
       "language": "Python",
-      "stars_total": 27285,
-      "forks_total": 2264,
-      "stars_today": 265
+      "stars_total": 27565,
+      "forks_total": 2277,
+      "stars_today": 267
     },
     {
       "rank": 4,
@@ -63,9 +63,9 @@
         "en": "NVIDIA Open Computer Agent (NOCA): a computer-use agent and CLI for desktop, browser, and terminal workflows on isolated target machines."
       },
       "language": "Python",
-      "stars_total": 11920,
-      "forks_total": 988,
-      "stars_today": 1654
+      "stars_total": 12592,
+      "forks_total": 1076,
+      "stars_today": 1669
     },
     {
       "rank": 5,
@@ -79,9 +79,9 @@
         "en": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI"
       },
       "language": "TypeScript",
-      "stars_total": 129251,
-      "forks_total": 16798,
-      "stars_today": 424
+      "stars_total": 129548,
+      "forks_total": 16830,
+      "stars_today": 422
     },
     {
       "rank": 6,
@@ -95,9 +95,9 @@
         "en": "Orca lets you run a fleet of bots with your own subscription (e.g. Claude Code, Grok, Agy, Codex). Available on desktop, mobile and remote runtime."
       },
       "language": "TypeScript",
-      "stars_total": 210166,
-      "forks_total": 13646,
-      "stars_today": 3007
+      "stars_total": 211904,
+      "forks_total": 13766,
+      "stars_today": 3035
     }
   ]
 }
