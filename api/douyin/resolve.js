@@ -1,38 +1,53 @@
 const fs = require("fs");
 const path = require("path");
+const {
+  getRequestOrigin,
+  setCorsHeaders,
+  rejectUntrustedRequest,
+  readJsonBody,
+  fetchTextSafe,
+  fetchJsonSafe,
+  openStreamSafe,
+  isAllowedVideoContentType,
+  sanitizeFilename,
+  pipeVideoResponse,
+} = require("../video/http");
 
 const HEADERS = {
   "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) EdgiOS/121.0.2277.107 Version/17.0 Mobile/15E148 Safari/604.1",
   "Referer": "https://www.douyin.com/",
 };
 
+const FEED_HEADERS = {
+  "User-Agent": "com.ss.android.ugc.aweme/270401 (Linux; U; Android 13; zh_CN; Pixel 7; Build/TQ3A.230901.001; Cronet/TTNetVersion)",
+  "Accept": "application/json",
+};
+
+const FEED_ENDPOINTS = [
+  "https://aweme.snssdk.com/aweme/v1/feed/",
+  "https://api.amemv.com/aweme/v1/feed/",
+];
+
 const URL_PATTERN = /https?:\/\/[^\s"'<>，。；、)）]+/i;
+const ALL_URL_PATTERN = /https?:\/\/[^\s"'<>，。；、)）]+/gi;
+const VIDEO_HOST_PATTERN = /(?:^|\.)(?:douyinvod\.com|douyin\.com|iesdouyin\.com|snssdk\.com|amemv\.com|zjcdn\.com|bytecdn\.cn|ibyteimg\.com|zcidclink\.com)$/i;
+const FEED_HOST_PATTERN = /(?:^|\.)(?:snssdk\.com|amemv\.com)$/i;
 const CONFIG_PATH = path.resolve(process.cwd(), ".video-resolver-env.json");
 
 function sendJson(res, statusCode, payload) {
   res.statusCode = statusCode;
-  setCorsHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.end(JSON.stringify(payload));
 }
 
-function setCorsHeaders(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
-
-function getRequestOrigin(req) {
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
-  const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host || "");
-  const proto = req.headers["x-forwarded-proto"] || (isLocalHost ? "http" : "https");
-  return host ? `${proto}://${host}` : "";
-}
-
 function getFirstUrl(text) {
   const match = String(text || "").match(URL_PATTERN);
   return match ? match[0] : "";
+}
+
+function getAllUrls(text) {
+  return String(text || "").match(ALL_URL_PATTERN) || [];
 }
 
 function requireResolverConfigured() {
@@ -48,16 +63,58 @@ function requireResolverConfigured() {
   throw new Error("Node 解析环境未配置，请先在视频页执行一键配置");
 }
 
-function getVideoIdFromUrl(url) {
-  const parsed = new URL(url);
-  const parts = parsed.pathname.split("/").filter(Boolean);
-  const videoIndex = parts.findIndex((part) => part === "video" || part === "note");
-
-  if (videoIndex >= 0 && parts[videoIndex + 1]) {
-    return parts[videoIndex + 1];
+function isDouyinUrl(url) {
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+    return hostname === "v.douyin.com"
+      || hostname.endsWith(".douyin.com")
+      || hostname === "iesdouyin.com"
+      || hostname.endsWith(".iesdouyin.com");
+  } catch (error) {
+    return false;
   }
+}
 
-  return parts[parts.length - 1] || "";
+function isDouyinApiUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && FEED_HOST_PATTERN.test(parsed.hostname.toLowerCase());
+  } catch (error) {
+    return false;
+  }
+}
+
+function isDouyinVideoUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return (parsed.protocol === "https:" || parsed.protocol === "http:")
+      && VIDEO_HOST_PATTERN.test(parsed.hostname.toLowerCase());
+  } catch (error) {
+    return false;
+  }
+}
+
+function getVideoIdFromUrl(url) {
+  try {
+    const parsed = new URL(url);
+    const queryId = parsed.searchParams.get("modal_id")
+      || parsed.searchParams.get("aweme_id")
+      || parsed.searchParams.get("vid");
+    if (queryId && /^\d{8,}$/.test(queryId)) {
+      return queryId;
+    }
+
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const marker = parts.findIndex((part) => part === "video" || part === "note" || part === "slides");
+    if (marker >= 0 && parts[marker + 1] && /^\d{8,}$/.test(parts[marker + 1])) {
+      return parts[marker + 1];
+    }
+
+    const numeric = parts.filter((part) => /^\d{8,}$/.test(part));
+    return numeric[numeric.length - 1] || "";
+  } catch (error) {
+    return "";
+  }
 }
 
 function sanitizeTitle(title, fallback) {
@@ -82,40 +139,137 @@ function pickVideoInfo(loaderData) {
   return null;
 }
 
-async function resolveDouyinShare(shareText) {
-  const inputUrl = getFirstUrl(shareText);
-  if (!inputUrl) {
-    throw new Error("未找到有效的抖音分享链接");
+function pickFeedPlayUrl(video) {
+  const bitRates = video && Array.isArray(video.bit_rate) ? video.bit_rate : [];
+  const ranked = bitRates
+    .map((item) => ({
+      url: item && item.play_addr && item.play_addr.url_list && item.play_addr.url_list[0],
+      score: Number(item && (item.bit_rate || item.play_addr && item.play_addr.data_size)) || 0,
+    }))
+    .filter((item) => item.url)
+    .sort((a, b) => b.score - a.score);
+
+  return ranked[0] && ranked[0].url
+    || video && video.play_addr_h264 && video.play_addr_h264.url_list && video.play_addr_h264.url_list[0]
+    || video && video.play_addr && video.play_addr.url_list && video.play_addr.url_list[0]
+    || video && video.download_addr && video.download_addr.url_list && video.download_addr.url_list[0]
+    || "";
+}
+
+function pickFeedItem(list, videoId) {
+  const items = Array.isArray(list) ? list : [];
+  const item = items.find((entry) => String(entry && entry.aweme_id) === String(videoId));
+  if (!item) {
+    throw new Error("抖音 feed 没有返回目标视频");
+  }
+  return item;
+}
+
+function extractAssignedJson(html, marker) {
+  const source = String(html || "");
+  const markerIndex = source.indexOf(marker);
+  if (markerIndex < 0) {
+    return "";
+  }
+  const start = source.indexOf("{", markerIndex + marker.length);
+  if (start < 0) {
+    return "";
   }
 
-  const shareResponse = await fetch(inputUrl, {
-    headers: HEADERS,
-    redirect: "follow",
-  });
-  if (!shareResponse.ok) {
-    throw new Error(`抖音分享链接请求失败：${shareResponse.status}`);
+  let depth = 0;
+  let inString = false;
+  let quote = "";
+  let escaped = false;
+  for (let index = start; index < source.length; index += 1) {
+    const char = source[index];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === "\\") {
+        escaped = true;
+        continue;
+      }
+      if (char === quote) {
+        inString = false;
+        quote = "";
+      }
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      inString = true;
+      quote = char;
+      continue;
+    }
+    if (char === "{") {
+      depth += 1;
+      continue;
+    }
+    if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return source.slice(start, index + 1);
+      }
+    }
+  }
+  return "";
+}
+
+function parseRouterData(html) {
+  const raw = extractAssignedJson(html, "window._ROUTER_DATA");
+  if (!raw) {
+    throw new Error("从抖音 HTML 中解析视频信息失败");
+  }
+  return JSON.parse(raw);
+}
+
+async function resolveDouyinByFeed(videoId) {
+  let lastError = null;
+
+  for (const endpoint of FEED_ENDPOINTS) {
+    try {
+      const feedUrl = new URL(endpoint);
+      feedUrl.searchParams.set("aweme_id", videoId);
+      feedUrl.searchParams.set("aid", "1128");
+      const { response, data: payload } = await fetchJsonSafe(feedUrl.href, {
+        headers: FEED_HEADERS,
+      }, isDouyinApiUrl, 12000);
+      if (!response.ok) {
+        throw new Error(`抖音 feed 请求失败：${response.status}`);
+      }
+
+      const list = Array.isArray(payload && payload.aweme_list) ? payload.aweme_list : [];
+      const item = pickFeedItem(list, videoId);
+      const playUrl = pickFeedPlayUrl(item && item.video);
+      if (!playUrl) {
+        throw new Error("抖音 feed 没有返回可下载的视频地址");
+      }
+
+      return {
+        video_id: String(item.aweme_id || videoId),
+        title: sanitizeTitle(item.desc, `douyin_${videoId}`),
+        download_url: playUrl.replace("playwm", "play"),
+        source: "douyin-feed",
+      };
+    } catch (error) {
+      lastError = error;
+    }
   }
 
-  const videoId = getVideoIdFromUrl(shareResponse.url);
-  if (!videoId) {
-    throw new Error("无法从抖音跳转链接中提取视频 ID");
-  }
+  throw lastError || new Error("抖音 feed 没有返回可下载的视频地址");
+}
 
+async function resolveDouyinBySharePage(videoId) {
   const pageUrl = `https://www.iesdouyin.com/share/video/${videoId}`;
-  const pageResponse = await fetch(pageUrl, {
+  const { response: pageResponse, data: html } = await fetchTextSafe(pageUrl, {
     headers: HEADERS,
-  });
+  }, isDouyinUrl, 12000);
   if (!pageResponse.ok) {
     throw new Error(`抖音视频页请求失败：${pageResponse.status}`);
   }
 
-  const html = await pageResponse.text();
-  const match = html.match(/window\._ROUTER_DATA\s*=\s*(.*?)<\/script>/s);
-  if (!match || !match[1]) {
-    throw new Error("从抖音 HTML 中解析视频信息失败");
-  }
-
-  const routerData = JSON.parse(match[1].trim());
+  const routerData = parseRouterData(html);
   const videoInfo = pickVideoInfo(routerData.loaderData);
   const item = videoInfo && videoInfo.item_list && videoInfo.item_list[0];
   const playUrl = item && item.video && item.video.play_addr
@@ -126,33 +280,43 @@ async function resolveDouyinShare(shareText) {
     throw new Error("抖音页面没有返回可下载的视频地址");
   }
 
-  const downloadUrl = playUrl.replace("playwm", "play");
-  const title = sanitizeTitle(item.desc, `douyin_${videoId}`);
-
   return {
     video_id: videoId,
-    title,
-    download_url: downloadUrl,
+    title: sanitizeTitle(item.desc, `douyin_${videoId}`),
+    download_url: playUrl.replace("playwm", "play"),
+    source: "douyin-share-page",
   };
 }
 
-async function readJsonBody(req) {
-  const chunks = [];
-  for await (const chunk of req) {
-    chunks.push(chunk);
+async function resolveDouyinShare(shareText) {
+  const inputUrl = getAllUrls(shareText).find((item) => isDouyinUrl(item)) || getFirstUrl(shareText);
+  if (!inputUrl || !isDouyinUrl(inputUrl)) {
+    throw new Error("未找到有效的抖音分享链接");
   }
 
-  if (!chunks.length) {
-    return {};
+  const { response: shareResponse } = await fetchTextSafe(inputUrl, {
+    headers: HEADERS,
+  }, isDouyinUrl, 12000);
+  if (!shareResponse.ok) {
+    throw new Error(`抖音分享链接请求失败：${shareResponse.status}`);
   }
 
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  const videoId = getVideoIdFromUrl(shareResponse.url) || getVideoIdFromUrl(inputUrl);
+  if (!videoId) {
+    throw new Error("无法从抖音跳转链接中提取视频 ID");
+  }
+
+  try {
+    return await resolveDouyinByFeed(videoId);
+  } catch (error) {
+    return resolveDouyinBySharePage(videoId);
+  }
 }
 
 async function proxyDownload(req, res) {
   const requestUrl = new URL(req.url, getRequestOrigin(req) || "http://localhost");
   const target = requestUrl.searchParams.get("url");
-  const filename = sanitizeTitle(requestUrl.searchParams.get("filename"), "douyin-video") + ".mp4";
+  const filename = sanitizeFilename(requestUrl.searchParams.get("filename"), "douyin-video") + ".mp4";
 
   if (!target || !/^https?:\/\//i.test(target)) {
     sendJson(res, 400, {
@@ -162,64 +326,86 @@ async function proxyDownload(req, res) {
     return;
   }
 
-  const upstream = await fetch(target, {
-    headers: {
-      ...HEADERS,
-      "Accept": "*/*",
-      "Accept-Encoding": "identity",
-    },
-    redirect: "follow",
-  });
-
-  if (!upstream.ok || !upstream.body) {
-    sendJson(res, upstream.status || 502, {
+  if (!isDouyinVideoUrl(target)) {
+    sendJson(res, 400, {
       status: "error",
-      error: `视频下载失败：${upstream.status}`,
+      error: "视频地址不在允许的抖音资源域名内",
     });
     return;
   }
 
-  res.statusCode = 200;
-  setCorsHeaders(res);
-  res.setHeader("Content-Type", upstream.headers.get("content-type") || "video/mp4");
-  res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(filename)}"`);
-  res.setHeader("Cache-Control", "no-store");
-
-  const contentLength = upstream.headers.get("content-length");
-  if (contentLength) {
-    res.setHeader("Content-Length", contentLength);
-  }
-
-  if (typeof upstream.body.pipe === "function") {
-    upstream.body.pipe(res);
-    return;
-  }
-
-  const reader = upstream.body.getReader();
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) {
-        break;
-      }
-      res.write(Buffer.from(value));
+  const controller = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) {
+      controller.abort();
     }
-    res.end();
+  };
+  res.on("close", onClose);
+
+  try {
+    const headers = {
+      ...FEED_HEADERS,
+      Referer: "https://www.douyin.com/",
+      "Accept": "*/*",
+      "Accept-Encoding": "identity",
+    };
+    if (req.headers.range) {
+      headers.Range = req.headers.range;
+    }
+
+    const { response: upstream, cleanup } = await openStreamSafe(target, {
+      headers,
+    }, isDouyinVideoUrl, 30000, controller.signal);
+
+    try {
+      if (!upstream.ok || !upstream.body) {
+        sendJson(res, upstream.status || 502, {
+          status: "error",
+          error: `视频下载失败：${upstream.status}`,
+        });
+        return;
+      }
+
+      if (!isAllowedVideoContentType(upstream.headers.get("content-type"))) {
+        sendJson(res, 502, {
+          status: "error",
+          error: "上游返回的不是视频内容",
+        });
+        return;
+      }
+
+      await pipeVideoResponse(req, res, upstream, filename);
+    } finally {
+      cleanup();
+    }
   } catch (error) {
-    res.destroy(error);
+    if (!res.headersSent) {
+      sendJson(res, 502, {
+        status: "error",
+        error: error && error.message ? error.message : "视频下载失败",
+      });
+    } else {
+      res.destroy(error);
+    }
+  } finally {
+    res.off("close", onClose);
   }
 }
 
 module.exports = async function handler(req, res) {
   try {
+    if (rejectUntrustedRequest(req, res)) {
+      return;
+    }
+    setCorsHeaders(req, res);
+
     if (req.method === "OPTIONS") {
-      setCorsHeaders(res);
       res.statusCode = 204;
       res.end();
       return;
     }
 
-    if (req.method === "GET") {
+    if (req.method === "GET" || req.method === "HEAD") {
       await proxyDownload(req, res);
       return;
     }
@@ -247,7 +433,7 @@ module.exports = async function handler(req, res) {
       usage_tip: "download_url 是抖音无水印直链；proxy_url 可用于同源下载和浏览器预览。",
     });
   } catch (error) {
-    sendJson(res, 500, {
+    sendJson(res, error && error.statusCode ? error.statusCode : 500, {
       status: "error",
       error: error && error.message ? error.message : "获取抖音无水印下载链接失败",
     });
@@ -255,3 +441,10 @@ module.exports = async function handler(req, res) {
 };
 
 module.exports.resolveDouyinShare = resolveDouyinShare;
+module.exports.resolveDouyinByFeed = resolveDouyinByFeed;
+module.exports.resolveDouyinBySharePage = resolveDouyinBySharePage;
+module.exports.isDouyinUrl = isDouyinUrl;
+module.exports.getVideoIdFromUrl = getVideoIdFromUrl;
+module.exports.pickFeedItem = pickFeedItem;
+module.exports.parseRouterData = parseRouterData;
+module.exports.getRequestOrigin = getRequestOrigin;

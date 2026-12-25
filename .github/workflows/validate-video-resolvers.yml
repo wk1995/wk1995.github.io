@@ -1,0 +1,63 @@
+name: Validate Video Resolvers
+
+on:
+  pull_request:
+    paths:
+      - api/douyin/**
+      - api/xhs/**
+      - api/wechat/**
+      - api/video/**
+      - assets/video.js
+      - assets/video.css
+      - assets/video-resolver-config.js
+      - video/**
+      - workers/video-resolver/**
+      - scripts/video-resolver-server.cjs
+      - scripts/check-video-resolvers.js
+      - scripts/check-wechat-resolve.js
+      - scripts/start-video-preview.cmd
+      - .github/workflows/validate-video-resolvers.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-video-resolvers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Syntax check
+        run: |
+          set -euo pipefail
+          node --check api/video/http.js
+          node --check api/douyin/resolve.js
+          node --check api/xhs/resolve.js
+          node --check api/wechat/resolve.js
+          node --check api/video/env.js
+          node --check scripts/video-resolver-server.cjs
+          node --check assets/video.js
+          node --check workers/video-resolver/src/shared.js
+          node --check workers/video-resolver/src/index.js
+          node --check workers/video-resolver/src/platforms.js
+          node --check workers/video-resolver/src/platforms/douyin.js
+          node --check workers/video-resolver/src/platforms/xhs.js
+          node --check workers/video-resolver/src/platforms/wechat.js
+
+      - name: Run offline resolver checks
+        run: |
+          set -euo pipefail
+          node scripts/check-video-resolvers.js
+          node scripts/check-wechat-resolve.js

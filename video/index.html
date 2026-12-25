@@ -80,13 +80,16 @@
 
           <form class="video-url-panel" id="video-url-form">
             <label class="video-url-field" for="video-url-input">
-              <span data-video-text="urlLabel">抖音分享文案、微信公众号文章、网页或视频地址</span>
+              <span data-video-text="urlLabel">抖音、小红书、微信公众号、视频号分享文案或链接</span>
               <input
                 id="video-url-input"
                 type="text"
                 inputmode="url"
                 autocomplete="url"
-                placeholder="粘贴抖音分享文案、微信公众号文章、网页地址或视频直链"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                placeholder="粘贴抖音或小红书分享文案、公众号文章、视频号卡片或视频直链"
               >
             </label>
             <button class="video-secondary-button" id="preview-url" type="submit" data-video-text="urlPreviewAction">扫描视频</button>
@@ -148,7 +151,7 @@
             <div class="video-env-copy">
               <span data-video-text="envTitle">解析环境</span>
               <strong id="video-env-state" data-video-text="envChecking">正在检测解析环境</strong>
-              <small id="video-env-detail" data-video-text="envDetail">抖音与微信公众号解析需要本地 Node 解析服务。</small>
+              <small id="video-env-detail" data-video-text="envDetail">抖音、小红书、微信公众号与视频号解析需要本地 Node 解析服务或远端解析 Worker。</small>
             </div>
             <button class="video-danger-button" id="clear-env-button" type="button" data-video-text="envClearAction">一键清除配置</button>
           </div>
@@ -225,7 +228,7 @@
     <div class="video-env-modal-card" role="dialog" aria-modal="true" aria-labelledby="video-env-modal-title">
       <strong class="video-env-warning" data-video-text="envWarning">强提醒：解析环境未就绪</strong>
       <h2 id="video-env-modal-title" data-video-text="envModalTitle">需要配置本地 Node 解析环境</h2>
-      <p id="video-env-modal-message" data-video-text="envModalCopy">抖音分享链接和微信公众号文章需要服务端代理读取页面。当前环境无法执行解析接口。</p>
+      <p id="video-env-modal-message" data-video-text="envModalCopy">抖音、小红书分享链接和微信公众号文章需要服务端代理读取页面。当前环境无法执行解析接口。</p>
       <pre id="video-env-command" class="video-env-command" hidden></pre>
       <div class="video-env-actions">
         <button class="video-primary-button" id="setup-env-button" type="button" data-video-text="envSetupAction">一键配置并刷新</button>
@@ -235,6 +238,7 @@
   </div>
 
   <script src="../assets/site.js"></script>
+  <script src="../assets/video-resolver-config.js"></script>
   <script src="../assets/video.js"></script>
 </body>
 </html>

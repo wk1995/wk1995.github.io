@@ -1,0 +1,6 @@
+name = "wk1995-video-resolver"
+main = "src/index.js"
+compatibility_date = "2026-10-16"
+
+[vars]
+ALLOWED_ORIGINS = "https://wk1995.github.io,http://127.0.0.1:8024,http://localhost:8024,http://127.0.0.1:8030,http://localhost:8030"

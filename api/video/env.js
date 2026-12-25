@@ -1,18 +1,12 @@
 const fs = require("fs");
 const path = require("path");
+const { setCorsHeaders, rejectUntrustedRequest } = require("./http");
 
 const CONFIG_PATH = path.resolve(process.cwd(), ".video-resolver-env.json");
 const COMMAND = "node scripts/video-resolver-server.cjs";
 
-function setCorsHeaders(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
-
 function sendJson(res, statusCode, payload) {
   res.statusCode = statusCode;
-  setCorsHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.end(JSON.stringify(payload));
@@ -31,6 +25,7 @@ function getResolverHealth() {
   const checks = [];
   const douyinPath = path.resolve(process.cwd(), "api/douyin/resolve.js");
   const wechatPath = path.resolve(process.cwd(), "api/wechat/resolve.js");
+  const xhsPath = path.resolve(process.cwd(), "api/xhs/resolve.js");
 
   checks.push({
     id: "node",
@@ -46,6 +41,11 @@ function getResolverHealth() {
     id: "wechat",
     ok: fs.existsSync(wechatPath),
     detail: "api/wechat/resolve.js",
+  });
+  checks.push({
+    id: "xhs",
+    ok: fs.existsSync(xhsPath),
+    detail: "api/xhs/resolve.js",
   });
 
   return checks;
@@ -95,8 +95,12 @@ function statusPayload(platform) {
 
 module.exports = async function handler(req, res) {
   try {
+    if (rejectUntrustedRequest(req, res)) {
+      return;
+    }
+    setCorsHeaders(req, res);
+
     if (req.method === "OPTIONS") {
-      setCorsHeaders(res);
       res.statusCode = 204;
       res.end();
       return;
