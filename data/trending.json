@@ -1,103 +1,100 @@
 {
   "source": "https://github.com/trending?since=daily",
   "since": "daily",
-  "generated_at": "2026-12-26T07:12:13.238932+00:00",
+  "generated_at": "2026-12-27T07:05:15.583976+00:00",
   "items": [
     {
       "rank": 1,
-      "repo": "ccch1mneyyy/dsh-Go",
-      "owner": "ccch1mneyyy",
-      "name": "dsh-Go",
-      "url": "https://github.com/ccch1mneyyy/dsh-Go",
-      "description": "dsh-go — DeepSeek Harness Claude Code Codex Antigravity等Agent装进口袋：手机本机运行，也能遥控你的电脑。",
+      "repo": "Thysrael/Horizon",
+      "owner": "Thysrael",
+      "name": "Horizon",
+      "url": "https://github.com/Thysrael/Horizon",
+      "description": "📡 Your own AI-powered news radar. Generates daily briefings in English & Chinese. | 用 AI 构建你专属的新闻雷达",
       "descriptions": {
-        "zh": "dsh-go — DeepSeek Harness Claude Code Codex Antigravity等Agent装进口袋：手机本机运行，也能遥控你的电脑。",
-        "en": "dsh-go — DeepSeek Harness Claude Code Codex Antigravity等Agent装进口袋：手机本机运行，也能遥控你的电脑。"
+        "zh": "📡 Your own AI-powered news radar. Generates daily briefings in English & Chinese. | 用 AI 构建你专属的新闻雷达",
+        "en": "📡 Your own AI-powered news radar. Generates daily briefings in English & Chinese. | Use AI to build your own news radar."
       },
-      "language": "Dart",
-      "stars_total": 78411,
-      "forks_total": 3265,
-      "stars_today": 2375
+      "language": "Python",
+      "stars_total": 19973,
+      "forks_total": 2748,
+      "stars_today": 1276
     },
     {
       "rank": 2,
-      "repo": "google-gemini/demolab",
-      "owner": "google-gemini",
-      "name": "demolab",
-      "url": "https://github.com/google-gemini/demolab",
-      "description": "Skills, prompts, and scripts used to build and reproduce Gemini model demos",
+      "repo": "0x0funky/agent-sprite-forge",
+      "owner": "0x0funky",
+      "name": "agent-sprite-forge",
+      "url": "https://github.com/0x0funky/agent-sprite-forge",
+      "description": "Agent skills that turn a request into 2D game art: characters, moves, maps, and now whole games you can play in the browser.",
       "descriptions": {
-        "zh": "Skills, prompts, and scripts used to build and reproduce Gemini model demos",
-        "en": "Skills, prompts, and scripts used to build and reproduce Gemini model demos"
+        "zh": "代理技能可将请求转化为 2D 游戏艺术：角色、动作、地图，现在您可以在浏览器中玩整个游戏。",
+        "en": "Agent skills that turn a request into 2D game art: characters, moves, maps, and now whole games you can play in the browser."
       },
-      "language": "JavaScript",
-      "stars_total": 10346,
-      "forks_total": 642,
-      "stars_today": 870
+      "language": "Python",
+      "stars_total": 8247,
+      "forks_total": 782,
+      "stars_today": 512
     },
     {
       "rank": 3,
-      "repo": "alibaba/open-code-review",
-      "owner": "alibaba",
-      "name": "open-code-review",
-      "url": "https://github.com/alibaba/open-code-review",
-      "description": "Secure, fast, efficient, battle-tested at Alibaba's scale. Hybrid architecture code review tool: deterministic pipelines + LLM Agent, precise line-level comments, built-in multi-language ruleset (NPE, thread-safety, XSS, SQL injection), OpenAI & Anthropic compatible.",
-      "descriptions": {
-        "zh": "Secure, fast, efficient, battle-tested at Alibaba's scale. Hybrid architecture code review tool: deterministic pipelines + LLM Agent, precise line-level comments, built-in multi-language ruleset (NPE, thread-safety, XSS, SQL injection), OpenAI & Anthropic compatible.",
-        "en": "Secure, fast, efficient, battle-tested at Alibaba's scale. Hybrid architecture code review tool: deterministic pipelines + LLM Agent, precise line-level comments, built-in multi-language ruleset (NPE, thread-safety, XSS, SQL injection), OpenAI & Anthropic compatible."
-      },
-      "language": "Go",
-      "stars_total": 61375,
-      "forks_total": 4750,
-      "stars_today": 469
-    },
-    {
-      "rank": 4,
-      "repo": "mlflow/mlflow",
-      "owner": "mlflow",
-      "name": "mlflow",
-      "url": "https://github.com/mlflow/mlflow",
-      "description": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data.",
-      "descriptions": {
-        "zh": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data.",
-        "en": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data."
-      },
-      "language": "Python",
-      "stars_total": 30404,
-      "forks_total": 6853,
-      "stars_today": 69
-    },
-    {
-      "rank": 5,
       "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
       "owner": "nextlevelbuilder",
       "name": "ui-ux-pro-max-skill",
       "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
       "description": "An AI skill that provides design intelligence for building professional UI/UX across multiple platforms.",
       "descriptions": {
-        "zh": "An AI skill that provides design intelligence for building professional UI/UX across multiple platforms.",
+        "zh": "一种人工智能技能，为跨多个平台构建专业的 UI/UX 提供设计智能。",
         "en": "An AI skill that provides design intelligence for building professional UI/UX across multiple platforms."
       },
       "language": "Python",
-      "stars_total": 172060,
-      "forks_total": 17892,
-      "stars_today": 1962
+      "stars_total": 173310,
+      "forks_total": 17976,
+      "stars_today": 1299
     },
     {
-      "rank": 6,
+      "rank": 4,
+      "repo": "google/or-tools",
+      "owner": "google",
+      "name": "or-tools",
+      "url": "https://github.com/google/or-tools",
+      "description": "Google's Operations Research tools:",
+      "descriptions": {
+        "zh": "谷歌的运筹学工具：",
+        "en": "Google's Operations Research tools:"
+      },
+      "language": "C++",
+      "stars_total": 15482,
+      "forks_total": 2698,
+      "stars_today": 207
+    },
+    {
+      "rank": 5,
       "repo": "kalil0321/reverse-api-engineer",
       "owner": "kalil0321",
       "name": "reverse-api-engineer",
       "url": "https://github.com/kalil0321/reverse-api-engineer",
       "description": "Reverse engineer any website into a typed API client. Works with Claude Code, Codex, Cursor and OpenCode.",
       "descriptions": {
-        "zh": "Reverse engineer any website into a typed API client. Works with Claude Code, Codex, Cursor and OpenCode.",
+        "zh": "将任何网站逆向工程转换为类型化 API 客户端。适用于 Claude Code、Codex、Cursor 和 OpenCode。",
         "en": "Reverse engineer any website into a typed API client. Works with Claude Code, Codex, Cursor and OpenCode."
       },
       "language": "Python",
-      "stars_total": 11880,
-      "forks_total": 1096,
-      "stars_today": 1504
+      "stars_total": 13268,
+      "forks_total": 1215,
+      "stars_today": 1380
+    },
+    {
+      "rank": 6,
+      "repo": "anthropics/claude-code-action",
+      "owner": "anthropics",
+      "name": "claude-code-action",
+      "url": "https://github.com/anthropics/claude-code-action",
+      "description": null,
+      "descriptions": null,
+      "language": "TypeScript",
+      "stars_total": 11092,
+      "forks_total": 2423,
+      "stars_today": 253
     }
   ]
 }
