@@ -116,6 +116,7 @@ NODE_USE_ENV_PROXY=1 node scripts/video-resolver-server.cjs
 
 - **同一 Wi-Fi 局域网**：运行 `node scripts/video-resolver-server.cjs --lan`（或 `HOST=0.0.0.0 node scripts/video-resolver-server.cjs`，Windows 运行 `scripts\start-video-preview.cmd lan`）。终端会打印 `Phone / LAN` 地址，例如 `http://192.168.1.50:8024/video/`，手机连同一个 Wi-Fi 用浏览器打开即可解析和下载。首次运行需要在系统防火墙中允许 Node.js 入站访问；请只在可信 Wi-Fi 下开启，服务只暴露 `video/` 与 `assets/` 静态目录。
 - **任意网络（线上使用）**：部署 `workers/video-resolver`，把地址填入 `assets/video-resolver-config.js` 的 `PUBLIC_VIDEO_RESOLVER` 并发布静态站；之后手机打开 `https://wk1995.github.io/video/` 即可。部署步骤见 `workers/video-resolver/README.md`。
+- **家里电脑 + 免费隧道（无需域名和服务器）**：Windows 双击 `scripts\start-video-tunnel.cmd`。脚本会启动本机解析服务（带 `ALLOWED_ORIGINS=https://wk1995.github.io`）、建立隧道、把隧道地址自动写回 `assets/video-resolver-config.js` 并提交推送，GitHub Pages 部署后线上即可解析。默认用 Cloudflare 临时隧道（`trycloudflare.com`，国内出口 IP 常被 429 限流）；被限流时可改用 cpolar：`scripts\start-video-tunnel.cmd -Provider cpolar`（需先装 [cpolar](https://www.cpolar.com/download) 并执行 `cpolar authtoken <token>`，或传 `-CpolarToken <token>`；国内节点，免费版约 1Mbps、随机域名每 24 小时变化一次）。前提是本机已安装 Node.js、git；支持 `-NoCommit`、`-NoPush`、`-Port`、`-Origin`、`-TunnelAttempts` 参数。隧道重启后地址会变化，重新运行脚本即可。
 - 手机端解析后直接点 **下载原视频** 即可保存；预览和导出大视频建议在电脑上操作。
 
 ### 5. 解析接口约定

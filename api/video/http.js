@@ -16,8 +16,53 @@ function isLocalHostname(hostname) {
 function getRequestOrigin(req) {
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   const proto = req.headers["x-forwarded-proto"]
-    || (req.socket && req.socket.encrypted ? "https" : "http");
+    || (() => {
+      // Cloudflare Tunnel 会附带 cf-visitor 说明外部访问协议
+      const visitor = req.headers["cf-visitor"];
+      if (visitor) {
+        try {
+          const scheme = JSON.parse(visitor).scheme;
+          if (scheme) {
+            return String(scheme).toLowerCase();
+          }
+        } catch (error) {
+          // ignore malformed cf-visitor
+        }
+      }
+      return req.socket && req.socket.encrypted ? "https" : "http";
+    })();
   return host ? `${proto}://${host}` : "";
+}
+
+// 允许通过环境变量追加可信来源，例如远端页面经隧道访问本机服务时：
+// ALLOWED_ORIGINS=https://wk1995.github.io,https://example.com
+function getAllowedOrigins() {
+  const raw = process.env.ALLOWED_ORIGINS || "";
+  return raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => {
+      try {
+        return new URL(item).origin.toLowerCase();
+      } catch (error) {
+        return "";
+      }
+    })
+    .filter(Boolean);
+}
+
+function isAllowedOrigin(origin) {
+  if (!origin || origin === "null") {
+    return false;
+  }
+  let normalized;
+  try {
+    normalized = new URL(origin).origin.toLowerCase();
+  } catch (error) {
+    return false;
+  }
+  return getAllowedOrigins().includes(normalized);
 }
 
 function isTrustedOrigin(req, origin) {
@@ -26,6 +71,9 @@ function isTrustedOrigin(req, origin) {
   }
   if (origin === "null") {
     return false;
+  }
+  if (isAllowedOrigin(origin)) {
+    return true;
   }
 
   try {
@@ -57,6 +105,9 @@ function setCorsHeaders(req, res) {
 function rejectUntrustedRequest(req, res) {
   const origin = req.headers.origin;
   const fetchSite = String(req.headers["sec-fetch-site"] || "").toLowerCase();
+  if (isAllowedOrigin(origin)) {
+    return false;
+  }
   if ((origin && !isTrustedOrigin(req, origin)) || fetchSite === "cross-site") {
     res.statusCode = 403;
     res.setHeader("Content-Type", "application/json; charset=utf-8");

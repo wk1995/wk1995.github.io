@@ -4,6 +4,7 @@ const fs = require("fs");
 const http = require("http");
 const os = require("os");
 const path = require("path");
+const { Readable } = require("stream");
 const { URL } = require("url");
 
 const root = path.resolve(__dirname, "..");
@@ -47,12 +48,125 @@ function send(res, status, body, type) {
   res.end(body);
 }
 
+const REMOTE_RESOLVE_ROUTES = {
+  douyin: "api/douyin/resolve.js",
+  xhs: "api/xhs/resolve.js",
+  wechat: "api/wechat/resolve.js",
+};
+
+const SHARE_URL_PATTERN = /https?:\/\/[^\s"'<>，。；、)）]+/gi;
+
+function detectPlatform(shareText, explicit) {
+  const value = String(explicit || "").toLowerCase();
+  if (value === "douyin") {
+    return "douyin";
+  }
+  if (value === "xhs" || value === "xiaohongshu") {
+    return "xhs";
+  }
+  if (value === "wechat" || value === "weixin" || value === "channels") {
+    return "wechat";
+  }
+
+  const urls = String(shareText || "").match(SHARE_URL_PATTERN) || [];
+  for (const raw of urls) {
+    let hostname = "";
+    try {
+      hostname = new URL(raw).hostname.toLowerCase();
+    } catch (error) {
+      continue;
+    }
+    if (hostname === "douyin.com" || hostname.endsWith(".douyin.com") || hostname === "iesdouyin.com" || hostname.endsWith(".iesdouyin.com")) {
+      return "douyin";
+    }
+    if (hostname === "xiaohongshu.com" || hostname.endsWith(".xiaohongshu.com") || hostname === "xhslink.com" || hostname.endsWith(".xhslink.com")) {
+      return "xhs";
+    }
+    if (hostname === "weixin.qq.com" || hostname.endsWith(".weixin.qq.com") || hostname === "finder.video.qq.com" || hostname === "mpvideo.qpic.cn" || hostname.endsWith(".mpvideo.qpic.cn") || hostname === "vweixinf.tc.qq.com" || hostname === "vv.video.qq.com") {
+      return "wechat";
+    }
+  }
+  return "";
+}
+
+function sendJson(res, status, payload) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.end(JSON.stringify(payload));
+}
+
+// 兼容公网页面（PUBLIC_VIDEO_RESOLVER）的 POST / 调用方式，与 Cloudflare Worker 保持一致
+function handleRemoteResolve(req, res) {
+  const chunks = [];
+  let total = 0;
+  let tooLarge = false;
+
+  req.on("data", (chunk) => {
+    total += chunk.length;
+    if (total > 64 * 1024) {
+      tooLarge = true;
+      return;
+    }
+    chunks.push(chunk);
+  });
+
+  req.on("error", () => {
+    if (!res.headersSent) {
+      sendJson(res, 400, { status: "error", error: "Bad Request" });
+    }
+  });
+
+  req.on("end", () => {
+    if (tooLarge) {
+      sendJson(res, 413, { status: "error", error: "请求体过大" });
+      return;
+    }
+
+    const raw = Buffer.concat(chunks).toString("utf8");
+    let body = {};
+    try {
+      body = raw ? JSON.parse(raw) : {};
+    } catch (error) {
+      sendJson(res, 400, { status: "error", error: "请求体不是合法 JSON" });
+      return;
+    }
+
+    const platform = detectPlatform(body.shareText, body.platform);
+    const routeFile = REMOTE_RESOLVE_ROUTES[platform];
+    if (!routeFile) {
+      sendJson(res, 400, { status: "error", error: "未识别链接所属平台，目前支持抖音、小红书、微信公众号与视频号" });
+      return;
+    }
+
+    const replay = Readable.from([Buffer.from(raw, "utf8")]);
+    replay.headers = req.headers;
+    replay.method = req.method;
+    replay.url = `/api/${platform}/resolve`;
+    replay.socket = req.socket;
+    replay.httpVersion = req.httpVersion;
+
+    try {
+      require(path.join(root, routeFile))(replay, res);
+    } catch (error) {
+      if (!res.headersSent) {
+        sendJson(res, 500, { status: "error", error: "Internal Server Error" });
+      }
+    }
+  });
+}
+
 function routeApi(req, res) {
   let parsed;
   try {
     parsed = new URL(req.url, `http://${req.headers.host || `${host}:${port}`}`);
   } catch (error) {
     send(res, 400, "Bad Request");
+    return true;
+  }
+
+  if (parsed.pathname === "/" && req.method === "POST") {
+    handleRemoteResolve(req, res);
     return true;
   }
 
