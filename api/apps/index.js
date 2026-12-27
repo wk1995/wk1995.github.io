@@ -3,7 +3,7 @@
  *
  * 数据源：apps/packages/manifest.json
  * 约定：与其他 api/* 处理器一致，导出 `async function handler(req, res)`，
- *       并自带 CORS 头。由 scripts/video-resolver-server.cjs 的 apiRoutes 分发。
+ *       并自带 CORS 头。由 scripts/apps-api-server.cjs 的 apiRoutes 分发。
  *
  * 路由（前缀 /api/apps）：
  *   GET  /api/apps                列出全部 App，支持过滤：
@@ -378,7 +378,7 @@ function requireWriteEnabled(res) {
     sendJson(res, 403, {
       status: "error",
       error: `写操作被禁用。请在启动时设置环境变量 ${WRITE_ENV}=1 后再试。`,
-      hint: `APPS_API_WRITE=1 node scripts/video-resolver-server.cjs`,
+      hint: `APPS_API_WRITE=1 node scripts/apps-api-server.cjs`,
     });
     return false;
   }
