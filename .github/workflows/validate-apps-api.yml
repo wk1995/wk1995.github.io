@@ -6,7 +6,7 @@ on:
       - api/apps/**
       - scripts/test_apps_api.js
       - scripts/generate_app_manifest.py
-      - scripts/video-resolver-server.cjs
+      - scripts/apps-api-server.cjs
       - .github/workflows/validate-apps-api.yml
   workflow_dispatch:
 

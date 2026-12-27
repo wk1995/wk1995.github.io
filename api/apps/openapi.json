@@ -8,7 +8,7 @@
   "servers": [
     {
       "url": "http://127.0.0.1:8024",
-      "description": "本地预览服务，需通过 node scripts/video-resolver-server.cjs 启动"
+      "description": "本地预览服务，需通过 node scripts/apps-api-server.cjs 启动"
     }
   ],
   "tags": [
@@ -259,7 +259,7 @@
       },
       "WriteDisabled": {
         "description": "写操作但未设置 APPS_API_WRITE=1",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "status": "error", "error": "写操作被禁用。请在启动时设置环境变量 APPS_API_WRITE=1 后再试。", "hint": "APPS_API_WRITE=1 node scripts/video-resolver-server.cjs" } } }
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "status": "error", "error": "写操作被禁用。请在启动时设置环境变量 APPS_API_WRITE=1 后再试。", "hint": "APPS_API_WRITE=1 node scripts/apps-api-server.cjs" } } }
       },
       "NotFound": {
         "description": "id 不存在",

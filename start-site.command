@@ -26,7 +26,7 @@ echo
 
 (sleep 1; open "${HOME_URL}") >/dev/null 2>&1 &
 
-node scripts/video-resolver-server.cjs "${PORT}"
+node scripts/apps-api-server.cjs "${PORT}"
 
 echo
 echo "[WK1995] Site service stopped."

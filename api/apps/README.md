@@ -6,13 +6,13 @@
 
 ```bash
 # 写操作需要 APPS_API_WRITE=1；读操作无需
-APPS_API_WRITE=1 node scripts/video-resolver-server.cjs
+APPS_API_WRITE=1 node scripts/apps-api-server.cjs
 # 默认端口 8024，可用 PORT=xxxx / HOST=127.0.0.1 覆盖
 ```
 
 接口根路径：`http://127.0.0.1:8024/api/apps`
 
-> `/api/apps` 仅由 Node 服务（`scripts/video-resolver-server.cjs`）提供，纯静态 GitHub Pages 不含该接口。
+> `/api/apps` 仅由 Node 服务（`scripts/apps-api-server.cjs`）提供，纯静态 GitHub Pages 不含该接口。
 
 ## 端点速查
 
@@ -93,4 +93,4 @@ App 条目关键字段：`id`（必填，`平台/slug`）、`name`（写入必�
 - 开发者接口页（HTML）：`docs/api-apps.html`
 - OpenAPI 规范（AI 可解析）：`openapi.json`
 - manifest 数据模型：`docs/apps-manifest-schema.md`
-- 实现：`index.js`（处理器）、`scripts/video-resolver-server.cjs`（`apiRoutes` 注册）
+- 实现：`index.js`（处理器）、`scripts/apps-api-server.cjs`（`apiRoutes` 注册）

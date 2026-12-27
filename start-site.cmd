@@ -27,7 +27,7 @@ echo.
 
 start "" powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command "Start-Sleep -Seconds 1; Start-Process '%HOME_URL%'"
 
-node scripts\video-resolver-server.cjs %PORT%
+node scripts\apps-api-server.cjs %PORT%
 
 echo.
 echo [WK1995] Site service stopped.
