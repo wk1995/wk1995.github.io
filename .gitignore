@@ -1,4 +1,3 @@
-.video-resolver-env.json
 .betaqr-env.json
 preview-*.log
 .workbuddy/
@@ -6,6 +5,7 @@ preview-*.log
 .idea/
 study-src/test-results/
 __pycache__/
+node_modules/
 
 # macOS AppleDouble metadata files
 ._*

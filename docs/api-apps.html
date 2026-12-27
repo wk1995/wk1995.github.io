@@ -44,7 +44,7 @@
 
     <h2>一、快速开始</h2>
     <p>启动本地 Node 服务（写操作需 <code>APPS_API_WRITE=1</code>）：</p>
-    <pre><code>APPS_API_WRITE=1 node scripts/video-resolver-server.cjs
+    <pre><code>APPS_API_WRITE=1 node scripts/apps-api-server.cjs
 # 默认端口 8024，可用 PORT=xxxx 覆盖</code></pre>
     <p>接口在线地址：<code>GET http://127.0.0.1:8024/api/apps</code></p>
 
@@ -77,7 +77,7 @@
     <p>所有写操作（POST / PUT / PATCH / DELETE）需要环境变量 <code>APPS_API_WRITE=1</code>，否则返回：</p>
     <pre><code>HTTP 403
 { "status": "error", "error": "写操作被禁用。请在启动时设置环境变量 APPS_API_WRITE=1 后再试。",
-  "hint": "APPS_API_WRITE=1 node scripts/video-resolver-server.cjs" }</code></pre>
+  "hint": "APPS_API_WRITE=1 node scripts/apps-api-server.cjs" }</code></pre>
 
     <h2>五、数据模型</h2>
     <h3>App 条目</h3>

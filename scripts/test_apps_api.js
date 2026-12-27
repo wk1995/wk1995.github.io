@@ -132,7 +132,7 @@ function testGeneratorPreservesApiFields() {
 }
 
 function testRouteDoesNotCaptureOpenApi() {
-  const source = fs.readFileSync(path.join(root, "scripts", "video-resolver-server.cjs"), "utf8");
+  const source = fs.readFileSync(path.join(root, "scripts", "apps-api-server.cjs"), "utf8");
   assert.ok(source.includes('prefix: "/api/apps"'));
   assert.ok(source.includes("exact: true"));
   assert.ok(source.includes("if (candidate.exact)"));
@@ -250,7 +250,7 @@ async function testHttpAgainstTempManifest() {
 }
 
 async function testOpenApiIsStatic() {
-  const serverPath = path.join(root, "scripts", "video-resolver-server.cjs");
+  const serverPath = path.join(root, "scripts", "apps-api-server.cjs");
   const port = 18024 + Math.floor(Math.random() * 1000);
   const child = require("child_process").spawn(process.execPath, [serverPath, String(port)], {
     cwd: root,
