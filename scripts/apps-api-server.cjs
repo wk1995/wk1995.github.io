@@ -61,6 +61,7 @@ function routeApi(req, res) {
   }
 
   const handlerPath = path.join(root, route.file);
+  delete require.cache[require.resolve(handlerPath)];
   require(handlerPath)(req, res);
   return true;
 }
@@ -80,7 +81,8 @@ function resolveStaticPath(pathname) {
   }
 
   const isRootIndex = normalized === "/index.html";
-  if (!isRootIndex && !PUBLIC_DIRS.has(segments[0])) {
+  const isAppsOpenApi = normalized === "/api/apps/openapi.json";
+  if (!isRootIndex && !isAppsOpenApi && !PUBLIC_DIRS.has(segments[0])) {
     return { status: 404, message: "Not found" };
   }
 
